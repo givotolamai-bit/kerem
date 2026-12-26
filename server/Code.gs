@@ -45,12 +45,14 @@ function materials() {
 function plots() {
   var o = {}; rows('חלקות').forEach(function (r) { if (+r['קוד']) o[+r['קוד']] = {dunam: +r['דונם כרם'], strip: +r['דונם מרוסס (רק הפס)']}; }); return o;
 }
+function now0(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm'); }
+function plotTimes(s) { var o = {}; String(s || '').split(';').forEach(function (x) { var p = x.split('='); if (p[1]) o[+p[0]] = p[1]; }); return o; } // "17=2026-12-26 18:05;18=…"
 function orders() {
   return rows('הוראות').filter(function (r) { return +r['מספר']; }).map(function (r) {
     return {row: r.row, id: +r['מספר'], date: iso(r['תאריך לריסוס']), plots: codes(r['חלקות']), items: ['', ' 2'].filter(function (k) { return r['חומר' + k]; }).map(function (k) {
         return {mat: r['חומר' + k], dose: +r['מינון' + k], unit: r['יחידה' + k], total: +r['כמות חומר' + k], fullAmt: +r['במיכל מלא' + k], restAmt: +r['במיכל אחרון' + k]}; }),
       speed: +r['מהירות'] || 0, water: +r['מים (ליטר)'], full: +r['מיכלים מלאים'], tank: +r['נפח מיכל'], rest: +r['מים במיכל אחרון'], state: r['מצב'], done: iso(r['בוצע']),
-      chk: r['בקרה'] || '', pm: [r['תמונת מנהל'], r['תמונת מנהל 2']].filter(String), pw: [r['תמונת עובד'], r['תמונת עובד 2']].filter(String), note: String(r['הערת מנהל'] || ''), by: String(r['מי ביצע'] || '')};
+      chk: r['בקרה'] || '', pm: [r['תמונת מנהל'], r['תמונת מנהל 2']].filter(String), pw: [r['תמונת עובד'], r['תמונת עובד 2']].filter(String), note: String(r['הערת מנהל'] || ''), by: String(r['מי ביצע'] || ''), out: r['יצא לריסוס'] instanceof Date ? now0(r['יצא לריסוס']) : String(r['יצא לריסוס'] || ''), pd: plotTimes(r['חלקות שבוצעו'])};
   });
 }
 // ---- worker page, open to anyone with the link
@@ -161,7 +163,7 @@ var ROLE = {'מנהל': 'm', 'כרם': 'w', 'טרקטור': 't'};
 function doPost(e) {
   var out;
   try {
-    var r = JSON.parse(e.postData.contents), F = {data: apiData, mark: apiMark, unmark: apiUnmark, sprayDone: apiSprayDone, spray: apiSpray, sprayCancel: apiSprayCancel,
+    var r = JSON.parse(e.postData.contents), F = {data: apiData, mark: apiMark, unmark: apiUnmark, sprayOut: apiSprayOut, sprayPlot: apiSprayPlot, sprayClose: apiSprayClose, spray: apiSpray, sprayCancel: apiSprayCancel,
       sprayCheck: apiSprayCheck, sprayApprove: apiSprayApprove, photo: apiPhoto, work: apiWork, workEnd: apiWorkEnd, worker: apiWorker, type: apiType};
     if (r.f === 'login') out = {ok: apiLogin(r.q || {})};
     else if (F.hasOwnProperty(r.f)) { var u = who(r.t); out = {ok: F[r.f](u, r.q || {}) || apiData(u)}; }
@@ -292,13 +294,39 @@ function apiWorkEnd(u, q) { // state: 'בוצע' closes it as it is, 'בוטל' 
     set('עבודות', w.row, 'מצב', q.state); set('עבודות', w.row, 'הסתיים', now());
   });
 }
-function apiSprayDone(u, q) {
+// ---- in the field: the driver leaves after mixing, then reports each plot when it is really finished. The last plot closes the order
+function stamp(s) { return /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s) && s <= now() && s.slice(0, 10) >= ago(4) ? s : now(); } // the phone's time, when a report waited for reception
+function apiSprayOut(u, q) {
   need(u, 't');
-  var o = orders().filter(function (x) { return x.id === +q.id; })[0];
-  if (!o || o.state !== 'פתוח') return;
-  if (o.chk !== 'אושר') throw new Error('המנהל עוד לא אישר את הריסוס הזה.');
-  setState(q.id, 'בוצע');
-  set('הוראות', o.row, 'מי ביצע', u.n + (u.he ? ' ' + u.he : ''));
+  locked(function () {
+    var o = orders().filter(function (x) { return x.id === +q.id; })[0];
+    if (!o || o.state !== 'פתוח' || o.chk === 'בשטח') return;
+    if (o.chk !== 'אושר') throw new Error('המנהל עוד לא אישר את הריסוס הזה.');
+    fill(o.row, {'בקרה': 'בשטח', 'יצא לריסוס': stamp(q.at), 'מי ביצע': u.n + (u.he ? ' ' + u.he : '')});
+  });
+}
+function apiSprayPlot(u, q) { // on: true = this plot is finished, false = reported by mistake
+  need(u, 't');
+  locked(function () {
+    var o = orders().filter(function (x) { return x.id === +q.id; })[0], c = +q.c;
+    if (!o || o.state !== 'פתוח') return;
+    if (o.chk !== 'בשטח') throw new Error('קודם מסמנים שיצאתם לריסוס.');
+    if (o.plots.indexOf(c) < 0) throw new Error('החלקה הזאת לא בהוראה.');
+    if (q.on) o.pd[c] = o.pd[c] || stamp(q.at); else delete o.pd[c];
+    var rec = {'חלקות שבוצעו': o.plots.filter(function (p) { return o.pd[p]; }).map(function (p) { return p + '=' + o.pd[p]; }).join(';'), 'מי ביצע': u.n + (u.he ? ' ' + u.he : '')};
+    if (o.plots.every(function (p) { return o.pd[p]; })) { rec['מצב'] = 'בוצע'; rec['בוצע'] = stamp(q.at); }
+    fill(o.row, rec);
+  });
+}
+function apiSprayClose(u, q) { // the manager closes an order that stopped in the middle: it stays in the history with the sprayed plots only
+  need(u, 'm');
+  locked(function () {
+    var o = orders().filter(function (x) { return x.id === +q.id; })[0]; if (!o || o.state !== 'פתוח') return;
+    var did = o.plots.filter(function (p) { return o.pd[p]; }), left = o.plots.filter(function (p) { return !o.pd[p]; });
+    if (!did.length) throw new Error('עוד לא דווחה חלקה שבוצעה. אפשר לבטל את הריסוס.');
+    var h = tab('הוראות').getDataRange().getValues()[0], old = tab('הוראות').getRange(o.row, h.indexOf('אישורים חריגים') + 1, 1, 1).getValues()[0][0];
+    fill(o.row, {'חלקות': did.join(', '), 'אישורים חריגים': [old, 'נסגר באמצע, לא רוססו חלקות ' + left.join(', ')].filter(String).join(', '), 'מצב': 'בוצע', 'בוצע': now()});
+  });
 }
 // ---- the double check of a spray: the manager's photo of each product, the worker's photo of what was taken, water in the tank, and only then approval to mix
 // בקרה: empty = the worker has not sent it yet, ממתין, אושר, נדחה
@@ -315,7 +343,7 @@ function apiPhoto(u, q) {
   if (i === ids.length) return {b: ''};
   return {b: s.getRange(i + 2, 6, 1, s.getLastColumn() - 5).getValues()[0].filter(String).map(function (x) { return String(x).slice(2); }).join('')};
 }
-function fill(row, rec) { for (var k in rec) set('הוראות', row, k, rec[k]); }
+function fill(row, rec) { var s = tab('הוראות'), h = s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0]; for (var k in rec) s.getRange(row, h.indexOf(k) + 1).setValue(rec[k]); }
 function apiSpray(u, q) {
   need(u, 'm');
   var it = q.items || [], ph = q.photos || [], old = {};
@@ -333,7 +361,7 @@ function apiSprayCheck(u, q) {
   locked(function () {
     var o = orders().filter(function (x) { return x.id === +q.id; })[0], ph = q.photos || [];
     if (!o || o.state !== 'פתוח') throw new Error('הריסוס הזה כבר לא פתוח.');
-    if (o.chk === 'אושר' || o.chk === 'ממתין') return;
+    if (['אושר', 'ממתין', 'בשטח'].indexOf(o.chk) >= 0) return;
     if (!q.water) throw new Error('צריך לאשר שמילאת מים.');
     if (ph.length !== o.items.length || !ph.every(goodPhoto)) throw new Error('חסרה תמונה של החומר.');
     var rec = {'הערת מנהל': '', 'נשלח לאישור': now(), 'מי ביצע': u.n + (u.he ? ' ' + u.he : '')};
@@ -353,7 +381,9 @@ function apiSprayApprove(u, q) {
 }
 function apiSprayCancel(u, q) { // also takes back one that was reported done by mistake. The row stays in the sheet, marked as cancelled
   need(u, 'm');
-  locked(function () { var o = orders().filter(function (x) { return x.id === +q.id; })[0]; if (o && o.state !== 'בוטל') set('הוראות', o.row, 'מצב', 'בוטל'); });
+  locked(function () { var o = orders().filter(function (x) { return x.id === +q.id; })[0]; if (!o || o.state === 'בוטל') return;
+    if (o.state === 'פתוח' && Object.keys(o.pd).length) throw new Error('כבר רוססו חלקות. סוגרים את הריסוס, לא מבטלים.');
+    set('הוראות', o.row, 'מצב', 'בוטל'); });
 }
 var word = function (s, n) { return String(s || '').replace(/[\r\n\t]/g, ' ').trim().replace(/^[=+@-]+/, '').slice(0, n); };
 function apiWorker(u, q) { // add a worker, or change the one with this number
