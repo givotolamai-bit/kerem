@@ -300,7 +300,10 @@ function apiSprayDone(u, q) {
   if (open) set('הוראות', o.row, 'מי ביצע', u.n + (u.he ? ' ' + u.he : ''));
 }
 function apiSpray(u, q) { need(u, 'm'); managerSend(rules().code, q); }
-function apiSprayCancel(u, q) { need(u, 'm'); setState(q.id, 'בוטל'); }
+function apiSprayCancel(u, q) { // also takes back one that was reported done by mistake. The row stays in the sheet, marked as cancelled
+  need(u, 'm');
+  locked(function () { var o = orders().filter(function (x) { return x.id === +q.id; })[0]; if (o && o.state !== 'בוטל') set('הוראות', o.row, 'מצב', 'בוטל'); });
+}
 var word = function (s, n) { return String(s || '').replace(/[\r\n\t]/g, ' ').trim().replace(/^[=+@-]+/, '').slice(0, n); };
 function apiWorker(u, q) { // add a worker, or change the one with this number
   need(u, 'm');
