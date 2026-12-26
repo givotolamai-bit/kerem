@@ -2,10 +2,9 @@
  * @OnlyCurrentDoc
  */
 var TZ = 'Asia/Jerusalem';
-function doGet(e) {
-  var m = e && e.parameter && e.parameter.p === 'm';
-  return HtmlService.createHtmlOutput(page(m ? 'manager' : 'worker'))
-    .setTitle(m ? 'שליחת ריסוס' : 'ריסוסים').addMetaTag('viewport', 'width=device-width,initial-scale=1');
+function doGet() { // the old pages are closed: they would let a spray go out without the two photos and the manager's approval
+  return HtmlService.createHtmlOutput('<div dir="rtl" style="font:20px sans-serif;text-align:center;padding:40px 16px"><p>האפליקציה עברה לכתובת חדשה<br>แอปย้ายไปที่ลิงก์ใหม่</p><p><a target="_top" style="display:inline-block;background:#6b1238;color:#fff;padding:16px 28px;border-radius:12px;text-decoration:none" href="https://givotolamai-bit.github.io/kerem/">לאפליקציה · เปิดแอป</a></p></div>')
+    .setTitle('כרם').addMetaTag('viewport', 'width=device-width,initial-scale=1');
 }
 // The pages and the photos are kept in two hidden tabs: one column for each, the name on top, the content cut into cells that start with "x:".
 function stored(t, name) {
@@ -50,7 +49,8 @@ function orders() {
   return rows('הוראות').filter(function (r) { return +r['מספר']; }).map(function (r) {
     return {row: r.row, id: +r['מספר'], date: iso(r['תאריך לריסוס']), plots: codes(r['חלקות']), items: ['', ' 2'].filter(function (k) { return r['חומר' + k]; }).map(function (k) {
         return {mat: r['חומר' + k], dose: +r['מינון' + k], unit: r['יחידה' + k], total: +r['כמות חומר' + k], fullAmt: +r['במיכל מלא' + k], restAmt: +r['במיכל אחרון' + k]}; }),
-      speed: +r['מהירות'] || 0, water: +r['מים (ליטר)'], full: +r['מיכלים מלאים'], tank: +r['נפח מיכל'], rest: +r['מים במיכל אחרון'], state: r['מצב'], done: iso(r['בוצע'])};
+      speed: +r['מהירות'] || 0, water: +r['מים (ליטר)'], full: +r['מיכלים מלאים'], tank: +r['נפח מיכל'], rest: +r['מים במיכל אחרון'], state: r['מצב'], done: iso(r['בוצע']),
+      chk: r['בקרה'] || '', pm: [r['תמונת מנהל'], r['תמונת מנהל 2']].filter(String), pw: [r['תמונת עובד'], r['תמונת עובד 2']].filter(String), note: String(r['הערת מנהל'] || ''), by: String(r['מי ביצע'] || '')};
   });
 }
 // ---- worker page, open to anyone with the link
@@ -69,7 +69,6 @@ function setState(id, s) {
     tab('הוראות').getRange(o.row, h.indexOf('בוצע') + 1).setValue(now());
   } finally { L.releaseLock(); }
 }
-function workerDone(id) { setState(id, 'בוצע'); return workerData(); }
 // ---- manager page, every call needs the code
 function check(code) {
   var c = CacheService.getScriptCache(), n = +c.get('bad') || 0, k = rules().code;
@@ -133,7 +132,7 @@ function managerSend(code, q) {
   } finally { L.releaseLock(); }
   return managerData(code);
 }
-function managerCancel(code, id) { check(code); setState(id, 'בוטל'); return managerData(code); }
+
 // Shared by the sheet script and the manager page, so both give the same numbers.
 function calc(m, dose, area, s) {
   // s: {l: litres per dunam, tank: litres}. area: dunams actually sprayed.
@@ -163,7 +162,7 @@ function doPost(e) {
   var out;
   try {
     var r = JSON.parse(e.postData.contents), F = {data: apiData, mark: apiMark, unmark: apiUnmark, sprayDone: apiSprayDone, spray: apiSpray, sprayCancel: apiSprayCancel,
-      work: apiWork, workEnd: apiWorkEnd, worker: apiWorker, type: apiType};
+      sprayCheck: apiSprayCheck, sprayApprove: apiSprayApprove, photo: apiPhoto, work: apiWork, workEnd: apiWorkEnd, worker: apiWorker, type: apiType};
     if (r.f === 'login') out = {ok: apiLogin(r.q || {})};
     else if (F.hasOwnProperty(r.f)) { var u = who(r.t); out = {ok: F[r.f](u, r.q || {}) || apiData(u)}; }
     else throw new Error('בקשה לא מוכרת.');
@@ -231,7 +230,7 @@ function apiData(u) {
   }
   var r = rules(); delete r.code; var from = ago(400);
   o.rules = r; o.spr = sprayer(); o.mats = materials(); o.plots = plots(); o.orders = orders().slice(-300); o.all = {};
-  rows('חומרים').forEach(function (x) { if (x['חומר']) o.all[x['חומר']] = {type: x['סוג'], back: x['כניסה חוזרת לכרם'], state: x['מצב']}; });
+  rows('חומרים').forEach(function (x) { if (x['חומר']) o.all[x['חומר']] = {en: x['שם באנגלית'] || '', type: x['סוג'], back: x['כניסה חוזרת לכרם'], state: x['מצב']}; });
   o.works = bare(W.filter(function (x) { return x.state !== 'בוטל' && (x.state === 'פתוח' || x.date >= from); }));
   o.marks = bare(K.filter(function (k) { return k.d >= from; })); o.types = T; o.people = bare(people()); return o;
 }
@@ -295,11 +294,63 @@ function apiWorkEnd(u, q) { // state: 'בוצע' closes it as it is, 'בוטל' 
 }
 function apiSprayDone(u, q) {
   need(u, 't');
-  var o = orders().filter(function (x) { return x.id === +q.id; })[0], open = o && o.state === 'פתוח';
+  var o = orders().filter(function (x) { return x.id === +q.id; })[0];
+  if (!o || o.state !== 'פתוח') return;
+  if (o.chk !== 'אושר') throw new Error('המנהל עוד לא אישר את הריסוס הזה.');
   setState(q.id, 'בוצע');
-  if (open) set('הוראות', o.row, 'מי ביצע', u.n + (u.he ? ' ' + u.he : ''));
+  set('הוראות', o.row, 'מי ביצע', u.n + (u.he ? ' ' + u.he : ''));
 }
-function apiSpray(u, q) { need(u, 'm'); managerSend(rules().code, q); }
+// ---- the double check of a spray: the manager's photo of each product, the worker's photo of what was taken, water in the tank, and only then approval to mix
+// בקרה: empty = the worker has not sent it yet, ממתין, אושר, נדחה
+function goodPhoto(b) { return typeof b === 'string' && b.length > 800 && b.length < 450000 && b.slice(0, 4) === '/9j/' && /^[A-Za-z0-9+\/=]+$/.test(b); }
+function keepPhoto(b, order, mat, by) { // a photo is one row in צילומים, cut into cells that start with "x:"
+  var id = 'p' + Utilities.getUuid().replace(/-/g, '').slice(0, 16), c = [id, now(), order, mat, by];
+  for (var i = 0; i < b.length; i += 45000) c.push('x:' + b.slice(i, i + 45000));
+  tab('צילומים').appendRow(c); return id;
+}
+function apiPhoto(u, q) {
+  if (u.role === 'w') need(u, 'm');
+  var s = tab('צילומים'), n = s.getLastRow(); if (n < 2) return {b: ''};
+  var ids = s.getRange(2, 1, n - 1, 1).getValues(); for (var i = 0; i < ids.length && ids[i][0] !== q.id; i++);
+  if (i === ids.length) return {b: ''};
+  return {b: s.getRange(i + 2, 6, 1, s.getLastColumn() - 5).getValues()[0].filter(String).map(function (x) { return String(x).slice(2); }).join('')};
+}
+function fill(row, rec) { for (var k in rec) set('הוראות', row, k, rec[k]); }
+function apiSpray(u, q) {
+  need(u, 'm');
+  var it = q.items || [], ph = q.photos || [], old = {};
+  orders().forEach(function (o) { o.pm.forEach(function (id) { old[id] = 1; }); });
+  if (ph.length !== it.length || !ph.every(function (p) { return p && (p.id ? old[p.id] : goodPhoto(p.b)); })) throw new Error('חסרה תמונה של החומר.');
+  managerSend(rules().code, q);
+  locked(function () {
+    var o = orders().reduce(function (a, b) { return !a || b.id > a.id ? b : a; }, null), rec = {};
+    ph.forEach(function (p, i) { rec['תמונת מנהל' + (i ? ' 2' : '')] = p.id || keepPhoto(p.b, o.id, o.items[i].mat, 'מנהל'); });
+    fill(o.row, rec);
+  });
+}
+function apiSprayCheck(u, q) {
+  need(u, 't');
+  locked(function () {
+    var o = orders().filter(function (x) { return x.id === +q.id; })[0], ph = q.photos || [];
+    if (!o || o.state !== 'פתוח') throw new Error('הריסוס הזה כבר לא פתוח.');
+    if (o.chk === 'אושר' || o.chk === 'ממתין') return;
+    if (!q.water) throw new Error('צריך לאשר שמילאת מים.');
+    if (ph.length !== o.items.length || !ph.every(goodPhoto)) throw new Error('חסרה תמונה של החומר.');
+    var rec = {'הערת מנהל': '', 'נשלח לאישור': now(), 'מי ביצע': u.n + (u.he ? ' ' + u.he : '')};
+    ph.forEach(function (b, i) { rec['תמונת עובד' + (i ? ' 2' : '')] = keepPhoto(b, o.id, o.items[i].mat, u.n); });
+    rec['בקרה'] = 'ממתין'; fill(o.row, rec);
+  });
+}
+function apiSprayApprove(u, q) {
+  need(u, 'm');
+  locked(function () {
+    var o = orders().filter(function (x) { return x.id === +q.id; })[0];
+    if (!o || o.state !== 'פתוח' || o.chk !== 'ממתין') throw new Error('הריסוס הזה לא מחכה לאישור.');
+    if (String(q.shots) !== String(o.pw)) throw new Error('העובד שלח תמונה חדשה. בדקו שוב.');
+    if (!q.ok && !word(q.note, 120)) throw new Error('צריך לבחור מה לא בסדר.');
+    fill(o.row, {'הערת מנהל': q.ok ? '' : word(q.note, 120), 'אושר': q.ok ? now() : '', 'בקרה': q.ok ? 'אושר' : 'נדחה'});
+  });
+}
 function apiSprayCancel(u, q) { // also takes back one that was reported done by mistake. The row stays in the sheet, marked as cancelled
   need(u, 'm');
   locked(function () { var o = orders().filter(function (x) { return x.id === +q.id; })[0]; if (o && o.state !== 'בוטל') set('הוראות', o.row, 'מצב', 'בוטל'); });
