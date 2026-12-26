@@ -68,12 +68,23 @@ const NEAR={"maayan": [540, 540, 1418, 1419], "misrad": [991, 540, 1752, 2849], 
 <script>// Shared by the sheet script and the manager page, so both give the same numbers.
 function calc(m, dose, area, s) {
   // s: {l: litres per dunam, tank: litres}. area: dunams actually sprayed.
-  var water = area * s.l, perWater = /ל-100 ליטר/.test(m.unit);
-  var total = perWater && s.l >= (m.vol || 0) ? water / 100 * dose : area * dose;
-  var full = Math.floor(water / s.tank + 1e-9), rest = water - full * s.tank;
-  if (rest < 1) rest = 0;
-  return {water: Math.round(water), total: Math.round(total), full: full, tank: s.tank,
-    fullAmt: Math.round(total * s.tank / water), rest: Math.round(rest), restAmt: Math.round(total * rest / water)};
+  // The last tank is rounded up to 50 litres, so that it doesn't run out before the end. The product follows the rounded water, so the strength stays the same.
+  var need = area * s.l, perWater = /ל-100 ליטר/.test(m.unit);
+  var strength = (perWater && s.l >= (m.vol || 0) ? need / 100 * dose : area * dose) / need; // of product in each litre
+  var full = Math.floor(need / s.tank + 1e-9), rest = need - full * s.tank;
+  rest = rest < 1 ? 0 : Math.min(Math.ceil(rest / 50 - 1e-9) * 50, s.tank);
+  if (rest === s.tank) { full++; rest = 0; }
+  var f = full ? roundAmt(s.tank * strength, m, dose) : 0, r = rest ? roundAmt(rest * strength, m, dose) : 0;
+  return {water: full * s.tank + rest, total: full * f + r, full: full, tank: s.tank, fullAmt: f, rest: rest, restAmt: r};
+}
+function roundAmt(x, m, dose) { // to 100 ml or g. A small amount gets a finer step, so that rounding never moves the dose by over 5% or past the label's maximum
+  var steps = [100, 50, 10, 5, 1];
+  for (var i = 0; i < steps.length; i++) {
+    var t = steps[i], y = Math.round(x / t) * t;
+    if (dose <= m.max && y / x * dose > m.max + 1e-6) y = Math.floor(x / t + 1e-9) * t;
+    if (y > 0 && Math.abs(y / x - 1) <= .05) return y;
+  }
+  return Math.max(1, Math.floor(x));
 }
 function closedOn(m, iso, r) { // systemic weed killers are closed from the day after the last date until the reopening date
   if (m.type !== 'עשבייה' || m.sys === 'לא') return false;
@@ -113,7 +124,7 @@ const shift=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);ret
 const dmy=d=>+d.slice(8,10)+'.'+ +d.slice(5,7),day=d=>d===today()?'היום':d===shift(today(),1)?'מחר':d===shift(today(),-1)?'אתמול':dmy(d),dayTh=d=>d===today()?'วันนี้':d===shift(today(),1)?'พรุ่งนี้':dmy(d);
 const COL=['#3fd26d','#ffab2e','#5cc4ff','#ff7ab0','#c79bff','#ffe14d','#54e0cf','#ff8a65','#b4e35b','#9fb4ff'];
 const list=a=>{const o=[];[...a].sort((x,y)=>x-y).forEach(n=>{const l=o.at(-1);l&&l[1]===n-1?l[1]=n:o.push([n,n])});return o.map(([a,b])=>a===b?a:a+'-'+b).join(', ')},cnt=n=>n===1?'שורה אחת':n+' שורות';
-const amt=(n,u)=>/גרם/.test(u)?(n>=1000?(n/1000).toFixed(2)+' ק"ג':n+' גרם'):(n>=1000?(n/1000).toFixed(2)+' ליטר':n+' סמ"ק'),amtTh=(n,u)=>/גרם/.test(u)?(n>=1000?(n/1000).toFixed(2)+' กก.':n+' กรัม'):(n>=1000?(n/1000).toFixed(2)+' ลิตร':n+' ซีซี');
+const amt=(n,u)=>/גרם/.test(u)?(n>=1000?+(n/1000).toFixed(2)+' ק"ג':n+' גרם'):(n>=1000?+(n/1000).toFixed(2)+' ליטר':n+' סמ"ק'),amtTh=(n,u)=>/גרם/.test(u)?(n>=1000?+(n/1000).toFixed(2)+' กก.':n+' กรัม'):(n>=1000?+(n/1000).toFixed(2)+' ลิตร':n+' ซีซี');
 // ---------- talking to the sheet
 async function api(f,q){let r;try{const x=await fetch(API,{method:'POST',body:JSON.stringify({f,t:T,q}),credentials:'omit'});r=await x.json()}catch(e){const n=new Error('אין חיבור. בדקו קליטה ונסו שוב.');n.net=true;throw n}
  if(r.out){T=null;D=null;store.set('token',null);store.set('data',null);U={...U,...fresh()}}if(r.err)throw new Error(r.err);return r.ok}
@@ -229,7 +240,7 @@ if(s==='dose'){h=herb(w)?'מינון ומהירות':'כמה חומר?';b=w.item
 if(s==='pic'){h='צילום החומר';b='<p>מצלמים את האריזה, כך שרואים את השם. העובד יראה את התמונה וישווה למה שלקח מהמחסן.</p>'+w.items.map((i,n)=>{const l=lastPic(i.mat);return`<h2>${esc(i.mat)} <span dir="ltr" style="font-weight:400">${esc(enOf(i.mat))}</span></h2>${i.pic?pic(i.pic,i.mat):''}${picker(n,i.pic?'צילום אחר':'צילום או בחירת תמונה','')}${l&&i.pic!==l?`<div class="last">${pic(l,'התמונה הקודמת של '+i.mat)}<button class="big alt" data-old="${n}">להשתמש בתמונה הקודמת</button></div>`:''}`}).join('')+errBox()}
 if(s==='who'){h='מתי ומי?';b=dateIn(w)+'<h2>מי מבצע?</h2>'+opt('data-w=""',w.all,'כל העובדים')+D.people.filter(p=>p.on&&p.role==='w').map(p=>opt(`data-w="${p.n}"`,w.who.includes(p.n),p.n+'. '+esc(p.he))).join('')}
 if(s==='sum'){h='הכול נכון?';if(w.t==='work')b=`<h2>${esc(w.job)}</h2><p style="margin:0">${where(w.plots)}<br>${day(w.date)} · ${w.all?'כל העובדים':w.who.map(wname).join(', ')}<br>${w.plots.reduce((t,c)=>t+P[c].p.n,0)} שורות · ${w.plots.reduce((t,c)=>t+DUN[c][0],0).toFixed(1)} דונם</p>`;else{const sp=spr(w),area=w.plots.reduce((t,c)=>t+D.plots[c][herb(w)?'strip':'dunam'],0),C=w.items.map(i=>({i,m:M(i.mat),c:calc(M(i.mat),+i.dose,area,sp)})),c=C[0].c,am=k=>C.map(x=>amt(x.c[k],x.m.unit)+(C.length>1?' '+esc(x.m.name):' חומר')).join(' + ');
- b=`<p>${where(w.plots)}<br>${day(w.date)} · עובד טרקטור</p><div class="tank"><b>${C.map(x=>`${esc(x.m.name)}, ${+x.i.dose} ${esc(x.m.unit)}`).join('<br>')}</b><br>${area.toFixed(1)} דונם${herb(w)?` מרוסס<br>מהירות ${+w.speed} קמ"ש, ${Math.round(sp.l)} ליטר לדונם`:''}<br>סך הכול ${c.water} ליטר מים + ${am('total')}${c.full?`<br>${c.full===1?'מיכל מלא אחד':c.full+' מיכלים מלאים, בכל אחד'}: ${c.tank} ליטר מים + ${am('fullAmt')}`:''}${c.full&&c.rest?`<br>מיכל אחרון: ${c.rest} ליטר מים + ${am('restAmt')}`:''}</div>${herb(w)?C.map(x=>[x.m.name,volOut(x.m,sp.l)]).filter(z=>z[1]).map(z=>`<p class="err">${esc(z[0])}: במהירות הזאת התרסיס ${z[1]}.</p>`).join(''):''}${outs(w).map(i=>`<p class="err">${esc(i.mat)}: המינון ${+i.dose>M(i.mat).max?'גבוה מהמקסימום':'נמוך מהמינימום'} בתווית.</p>`).join('')}${outs(w).length?`<label class="tick"><input type="checkbox" id="out" ${w.out?'checked':''}>אני מאשר/ת לשלוח מינון שחורג מהתווית</label>`:''}${mixBad(w)?`<p class="err">לא רשום בגיליון שהתווית מתירה לערבב ${esc(w.items[0].mat)} עם ${esc(w.items[1].mat)}.</p><label class="tick"><input type="checkbox" id="mixok" ${w.mixok?'checked':''}>בדקתי שמותר לערבב אותם</label>`:''}<div class="pair">${w.items.map(i=>`<div>${esc(i.mat)}${pic(i.pic,i.mat)}</div>`).join('')}</div><label class="tick"><input type="checkbox" id="ok" ${w.ok?'checked':''}>בדקתי ואני מאשר/ת את המינון</label>`}b+=errBox()}
+ b=`<p>${where(w.plots)}<br>${day(w.date)} · עובד טרקטור</p><div class="tank"><b>${C.map(x=>`${esc(x.m.name)}, ${+x.i.dose} ${esc(x.m.unit)}`).join('<br>')}</b><br>${area.toFixed(1)} דונם${herb(w)?` מרוסס<br>מהירות ${+w.speed} קמ"ש, ${Math.round(sp.l)} ליטר לדונם`:''}<br>סך הכול ${c.water} ליטר מים + ${am('total')}${c.full?`<br>${c.full===1?'מיכל מלא אחד':c.full+' מיכלים מלאים, בכל אחד'}: ${c.tank} ליטר מים + ${am('fullAmt')}`:''}${c.full&&c.rest?`<br>מיכל אחרון: ${c.rest} ליטר מים + ${am('restAmt')}`:''}</div><p>המים עוגלו למעלה ל-50 ליטר, והחומר ל-100 ${C.some(x=>/גרם/.test(x.m.unit))?'גרם':'מ"ל'}.${C.filter(x=>x.c.fullAmt%100||x.c.restAmt%100).map(x=>` ב${esc(x.m.name)} הכמות קטנה, אז היא עוגלה פחות כדי לשמור על המינון.`).join('')}</p>${herb(w)?C.map(x=>[x.m.name,volOut(x.m,sp.l)]).filter(z=>z[1]).map(z=>`<p class="err">${esc(z[0])}: במהירות הזאת התרסיס ${z[1]}.</p>`).join(''):''}${outs(w).map(i=>`<p class="err">${esc(i.mat)}: המינון ${+i.dose>M(i.mat).max?'גבוה מהמקסימום':'נמוך מהמינימום'} בתווית.</p>`).join('')}${outs(w).length?`<label class="tick"><input type="checkbox" id="out" ${w.out?'checked':''}>אני מאשר/ת לשלוח מינון שחורג מהתווית</label>`:''}${mixBad(w)?`<p class="err">לא רשום בגיליון שהתווית מתירה לערבב ${esc(w.items[0].mat)} עם ${esc(w.items[1].mat)}.</p><label class="tick"><input type="checkbox" id="mixok" ${w.mixok?'checked':''}>בדקתי שמותר לערבב אותם</label>`:''}<div class="pair">${w.items.map(i=>`<div>${esc(i.mat)}${pic(i.pic,i.mat)}</div>`).join('')}</div><label class="tick"><input type="checkbox" id="ok" ${w.ok?'checked':''}>בדקתי ואני מאשר/ת את המינון</label>`}b+=errBox()}
 return`<header><h1>${h}</h1><p>שלב ${w.s+1} מתוך ${L.length}</p></header><main>${b}</main>`+foot(w.s?'חזרה':'ביטול','wback',s==='sum'?'שליחה':'המשך','wnext',!wOk(w,s))}
 // ---------- workers and the tractor driver
 const mineToday=()=>{const a=recs().filter(x=>x.w===D.n&&x.d===today()),t=sumA(a).toFixed(1);return`<div class="tank"><b>היום עשית ${cnt(a.length)}, ${t} דונם${th(`วันนี้ทำแล้ว ${a.length} แถว ${t} ดูนัม`)}</b></div>`};

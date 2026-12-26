@@ -138,12 +138,23 @@ function managerSend(code, q) {
 // Shared by the sheet script and the manager page, so both give the same numbers.
 function calc(m, dose, area, s) {
   // s: {l: litres per dunam, tank: litres}. area: dunams actually sprayed.
-  var water = area * s.l, perWater = /ל-100 ליטר/.test(m.unit);
-  var total = perWater && s.l >= (m.vol || 0) ? water / 100 * dose : area * dose;
-  var full = Math.floor(water / s.tank + 1e-9), rest = water - full * s.tank;
-  if (rest < 1) rest = 0;
-  return {water: Math.round(water), total: Math.round(total), full: full, tank: s.tank,
-    fullAmt: Math.round(total * s.tank / water), rest: Math.round(rest), restAmt: Math.round(total * rest / water)};
+  // The last tank is rounded up to 50 litres, so that it doesn't run out before the end. The product follows the rounded water, so the strength stays the same.
+  var need = area * s.l, perWater = /ל-100 ליטר/.test(m.unit);
+  var strength = (perWater && s.l >= (m.vol || 0) ? need / 100 * dose : area * dose) / need; // of product in each litre
+  var full = Math.floor(need / s.tank + 1e-9), rest = need - full * s.tank;
+  rest = rest < 1 ? 0 : Math.min(Math.ceil(rest / 50 - 1e-9) * 50, s.tank);
+  if (rest === s.tank) { full++; rest = 0; }
+  var f = full ? roundAmt(s.tank * strength, m, dose) : 0, r = rest ? roundAmt(rest * strength, m, dose) : 0;
+  return {water: full * s.tank + rest, total: full * f + r, full: full, tank: s.tank, fullAmt: f, rest: rest, restAmt: r};
+}
+function roundAmt(x, m, dose) { // to 100 ml or g. A small amount gets a finer step, so that rounding never moves the dose by over 5% or past the label's maximum
+  var steps = [100, 50, 10, 5, 1];
+  for (var i = 0; i < steps.length; i++) {
+    var t = steps[i], y = Math.round(x / t) * t;
+    if (dose <= m.max && y / x * dose > m.max + 1e-6) y = Math.floor(x / t + 1e-9) * t;
+    if (y > 0 && Math.abs(y / x - 1) <= .05) return y;
+  }
+  return Math.max(1, Math.floor(x));
 }
 function closedOn(m, iso, r) { // systemic weed killers are closed from the day after the last date until the reopening date
   if (m.type !== 'עשבייה' || m.sys === 'לא') return false;
