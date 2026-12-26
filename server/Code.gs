@@ -147,8 +147,8 @@ function calc(m, dose, area, s) {
   var f = full ? roundAmt(s.tank * strength, m, dose) : 0, r = rest ? roundAmt(rest * strength, m, dose) : 0;
   return {water: full * s.tank + rest, total: full * f + r, full: full, tank: s.tank, fullAmt: f, rest: rest, restAmt: r};
 }
-function roundAmt(x, m, dose) { // to 100 ml or g. A small amount gets a finer step, so that rounding never moves the dose by over 5% or past the label's maximum
-  var steps = [100, 50, 10, 5, 1];
+function roundAmt(x, m, dose) { // to 100 ml or g. A product dosed in tens (under 100) is not rounded, only to a whole ml. A small amount gets a finer step, so that rounding never moves the dose by over 5% or past the label's maximum
+  var steps = dose < 100 ? [1] : [100, 50, 10, 5, 1];
   for (var i = 0; i < steps.length; i++) {
     var t = steps[i], y = Math.round(x / t) * t;
     if (dose <= m.max && y / x * dose > m.max + 1e-6) y = Math.floor(x / t + 1e-9) * t;
