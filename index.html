@@ -97,7 +97,7 @@ const API='https://script.google.com/macros/s/AKfycbyh3oX7_SIRpbqjVz5sTLCryz7ilB
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get:k=>{try{return JSON.parse(localStorage.getItem('kerem.'+k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('kerem.'+k):localStorage.setItem('kerem.'+k,JSON.stringify(v))}catch(e){}}};
 const P={};G.forEach(g=>g.plots.forEach(p=>{P[p.code]={g,p};p.L=p.R.map(q=>q.slice(1).reduce((t,z,i)=>t+Math.hypot(z[0]-q[i][0],z[1]-q[i][1]),0)*.20895);const s=p.L.reduce((a,b)=>a+b);p.A=p.L.map(l=>l/s*DUN[p.code][0])}));
-let T=store.get('token'),D=T?store.get('data'):null,Q=store.get('queue')||[],stale=!!D;
+let T=store.get('token'),D=T?store.get('data'):null,Q=store.get('queue')||[],stale=false;
 // U: what is on the screen. w: the order being written. view: open job. plot: open plot. wv: open worker. form: open settings form.
 const fresh=()=>({tab:'home',view:null,sp:null,plot:null,wv:null,w:null,form:null,sent:null,msg:'',err:'',note:'',undo:null,ask:'',block:'',g:'',a:'',b:''});
 let U={...fresh(),num:'',code:'',boss:false,span:0,rj:'',qc:'',qr:''},busy=0;
