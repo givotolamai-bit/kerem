@@ -125,9 +125,11 @@ async function run(f,q,then){if(busy)return;busy=1;U.err='';$('wait').hidden=fal
 let SQ=store.get('squeue')||[];
 const local=o=>{let x=o;SQ.filter(m=>m.q.id===o.id).forEach(m=>{x={...x,pd:{...x.pd}};if(m.f==='sprayOut'){x.chk='בשטח';x.out=m.q.at}else if(m.q.on)x.pd[m.q.c]=m.q.at;else delete x.pd[m.q.c]});return x};
 const report=(f,q)=>{const d=new Date;SQ.push({f,q:{...q,at:today()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}});store.set('squeue',SQ);setTimeout(flush)};
+// only these answers mean that a report can never be accepted. Anything else (no reception, a busy sheet) keeps it on the phone and tries again
+const FINAL=['העבודה בוטלה.','העבודה הזאת לא רשומה עליך.','אין הרשאה לפעולה הזאת.','בקשה לא תקינה.','המנהל עוד לא אישר את הריסוס הזה.','החלקה הזאת לא בהוראה.','קודם מסמנים שיצאתם לריסוס.'],final=e=>!e.net&&FINAL.includes(e.message);
 let sending=0;async function flush(){if(sending||!Q.length&&!SQ.length||!T)return;sending=1;
-while(SQ.length){const m=SQ[0];try{const d=await api(m.f,m.q);SQ.shift();store.set('squeue',SQ);take(d)}catch(e){if(e.net||!T)break;SQ.shift();store.set('squeue',SQ);U.err=esc(e.message)}}
-while(Q.length){const m=Q[0];try{const d=await api('mark',m);take(d);if(d.taken?.length)U.note='שורות '+list(d.taken)+' כבר היו מסומנות'+th('แถว '+list(d.taken)+' บันทึกไว้แล้ว')}catch(e){if(e.net)break;if(!T)break;U.note=esc(e.message)}Q.shift();store.set('queue',Q)}sending=0;paint()}
+while(SQ.length){const m=SQ[0];try{const d=await api(m.f,m.q);SQ.shift();store.set('squeue',SQ);take(d)}catch(e){if(!T||!final(e))break;SQ.shift();store.set('squeue',SQ);U.err=esc(e.message)}}
+while(Q.length){const m=Q[0];try{const d=await api('mark',m);take(d);if(d.taken?.length)U.note='שורות '+list(d.taken)+' כבר היו מסומנות'+th('แถว '+list(d.taken)+' บันทึกไว้แล้ว')}catch(e){if(!T||!final(e))break;U.note=esc(e.message)}Q.shift();store.set('queue',Q)}sending=0;paint()}
 let picking=0; // while the camera or the gallery is open the screen must not be redrawn, or the photo is lost
 const calm=()=>!busy&&Date.now()-picking>18e4&&!U.w&&!U.plot&&!U.form&&!U.ask&&!document.activeElement?.matches?.('input');
 async function refresh(){if(!T)return;await flush();if(!calm())return;try{const d=await api('data');if(calm()){take(d);paint()}}catch(e){if(e.net)stale=true;paint()}}
