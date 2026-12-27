@@ -143,7 +143,10 @@ while(SQ.length){const m=SQ[0];try{const d=await api(m.f,m.q);SQ.shift();store.s
 while(Q.length){const m=Q[0];try{const d=await api('mark',m);take(d);if(d.taken?.length)U.note='שורות '+list(d.taken)+' כבר היו מסומנות'+th('แถว '+list(d.taken)+' บันทึกไว้แล้ว')}catch(e){if(!T||!final(e))break;U.note=esc(e.message)}Q.shift();store.set('queue',Q)}sending=0;paint()}
 let picking=0; // while the camera or the gallery is open the screen must not be redrawn, or the photo is lost
 const calm=()=>!busy&&Date.now()-picking>18e4&&!U.w&&!U.plot&&!U.form&&!U.ask&&!document.activeElement?.matches?.('input');
-async function refresh(){if(!T)return;await flush();if(!calm())return;try{const d=await api('data');if(calm()){take(d);paint()}}catch(e){if(e.net)stale=true;paint()}}
+// while a new job is being filled in, only the lists behind it are renewed (materials, rules, plots), never the form itself
+const filling=()=>D?.role==='m'&&U.w&&!busy&&Date.now()-picking>18e4;
+async function renew(){try{const d=await api('data');if(!filling()||U.w.items.some(i=>!d.mats.some(m=>m.name===i.mat)))return;for(const k of ['mats','all','rules','plots','spr','orders','types','people'])if(d[k])D[k]=d[k];if(STEPS[U.w.t||'spray'][U.w.s]==='what')paint()}catch(e){}}
+async function refresh(){if(!T)return;await flush();if(filling())return renew();if(!calm())return;try{const d=await api('data');if(calm()){take(d);paint()}}catch(e){if(e.net)stale=true;paint()}}
 let tick=0;setInterval(()=>{tick++;const f=D&&!document.hidden&&(D.role==='m'&&D.orders.some(o=>o.state==='פתוח')||D.role==='t'&&D.orders.some(o=>o.chk==='ממתין'));if(!document.hidden&&(f||tick%3===0))refresh()},20000);if(SQ.length)setTimeout(flush,500);addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 // ---------- reading the data
 // ---------- photos: made small on the phone, kept on it once seen
@@ -305,7 +308,7 @@ if(d.nav==='home'){if(w&&w.plots.length&&was!=='home')U.ask='home';else{go('home
 else if(d.nav==='out'){if(Q.length||SQ.length){U.block='יש סימונים שעוד לא נשלחו. אפשר להתנתק אחרי שתהיה קליטה.'+th('รอสัญญาณเพื่อส่งข้อมูลก่อน');flush()}else if(was!=='out')U.ask='out';else{T=D=null;stale=false;store.set('token',null);store.set('data',null);U={...U,...fresh(),boss:false};top=1}}
 else if('far'in d)U.far=!U.far;
 else if('boss'in d)U.boss=!U.boss;
-else if(d.tab){go(d.tab==='new'?U.tab:d.tab);if(d.tab==='new')U.w={s:0,t:'',plots:[],items:[],k:'',job:'',who:[],all:false,date:today(),l:store.get('l')||'',tank:store.get('tank')||'',speed:D.spr.speed};else refresh();top=1}
+else if(d.tab){go(d.tab==='new'?U.tab:d.tab);if(d.tab==='new')U.w={s:0,t:'',plots:[],items:[],k:'',job:'',who:[],all:false,date:today(),l:store.get('l')||'',tank:store.get('tank')||'',speed:D.spr.speed};refresh();top=1}
 else if('g'in d){if(D.role!=='m'||!w&&U.tab!=='map'||U.sp||U.view)return;U.g=d.g}
 else if(d.open){U.view=+d.open;U.msg='';top=1}else if(d.sp){U.sp=+d.sp;U.msg='';U.no=null;const k=store.get('shots');U.shots=k?.id===U.sp?k.shots:[];U.water=k?.id===U.sp&&!!k.water;top=1}
 else if(d.plot){U.plot=+d.plot;U.note='';U.undo=null;U.a=U.b='';top=1}
