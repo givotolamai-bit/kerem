@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>גבעות עולם · דיר</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#24452f"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;600;800&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#14241a;--soft:#4f6656;--line:#d6e2d9;--main:#24452f;--pale:#eef4ef;--hit:#e4ff3a;--bad:#b3261e;--ok:#1f6b34;--amb:#9a5b00;--amb2:#fff1d6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.45 "Noto Sans Hebrew","Noto Sans Thai",sans-serif;overflow-x:clip}
+[lang=th]{display:block;font-family:"Noto Sans Thai","Noto Sans Hebrew",sans-serif;unicode-bidi:plaintext;text-align:right;color:var(--soft);font-size:.88em;font-weight:400}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;text-align:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid #2fae55;outline-offset:2px}
+#app{max-width:560px;margin:auto;min-height:100vh;padding-bottom:110px}
+.hero{background:var(--main);color:#fff;padding:0 0 22px}.hero img{display:block;width:100%;height:170px;object-fit:cover}.hero h1{font-size:38px;margin:0;padding:20px 16px 0;line-height:1.1;font-weight:800}.hero p{margin:4px 0 0;padding:0 16px;color:#d7eadc}.hero [lang=th]{color:#d7eadc}
+.top{position:sticky;top:0;z-index:5;background:#16301f;color:#fff}.top div{max-width:560px;margin:auto;display:flex;gap:8px;padding:6px 12px;align-items:center}.top b{font-size:17px}.top button{border:1px solid #ffffff66;background:none;border-radius:8px;min-height:44px;padding:4px 14px;font-weight:600;font-size:15px;line-height:1.2;text-align:center}.top [lang=th]{color:#d7eadc;text-align:center;font-size:12px}.top button:last-child{margin-inline-start:auto}
+header{background:var(--main);color:#fff;padding:14px 16px}header [lang=th]{color:#d7eadc}header h1{margin:0;font-size:26px;line-height:1.15;font-weight:800}header p{margin:2px 0 0}
+main{padding:4px 16px}h2{font-size:20px;line-height:1.25;margin:22px 0 10px}h2 small{font-weight:400;color:var(--soft);font-size:15px}
+.big{display:block;width:100%;min-height:60px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:800;font-size:19px;padding:8px 14px;text-align:center;margin-top:12px}.big [lang=th]{color:#fff;text-align:center}.big:disabled{background:#e3ebe5;color:var(--soft);cursor:default}.big:disabled [lang=th]{color:var(--soft)}
+.big.alt{background:var(--pale);color:var(--main)}.big.alt [lang=th]{color:var(--soft)}.big.red{background:var(--bad)}
+.sm{display:inline-block;width:auto;min-height:48px;font-size:16px;padding:6px 16px;margin:0}
+.opt{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;min-height:58px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 14px;margin-bottom:8px;font-weight:600}.opt small{color:var(--soft);font-weight:400;font-size:15px;text-align:end}
+.opt[aria-pressed=true]{background:var(--hit);border-color:#1c1c00}.opt[aria-pressed=true] [lang=th],.opt[aria-pressed=true] small{color:#3a3a00}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .opt{justify-content:center;text-align:center;margin:0;flex-direction:column;gap:0}.two .opt [lang=th]{text-align:center}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.three .opt{justify-content:center;text-align:center;margin:0;padding:6px;flex-direction:column;gap:0}.three .opt [lang=th]{text-align:center}
+.job{display:block;width:100%;border:0;border-radius:14px;background:var(--pale);padding:14px;margin-bottom:10px}.job b{font-size:19px;display:block;line-height:1.3}.job .st{float:inline-end;font-weight:800;font-size:15px;color:var(--main)}.job.done{opacity:.75}.job.done .st{color:var(--ok)}.job.hot{background:var(--hit)}.job.hot .st{color:#1c1c00}.job.amb{background:var(--amb2)}
+.prog{height:12px;border-radius:6px;background:#fff;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--ok)}
+.tick{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 2px;font-weight:600}.tick .bx{width:32px;height:32px;border-radius:8px;border:2px solid #9fb3a5;flex:none;display:grid;place-items:center;font-size:20px;color:#fff;font-weight:800}.tick.on .bx{background:var(--ok);border-color:var(--ok)}.tick.on .t{color:var(--soft)}.tick .t{flex:1}.tick small{display:block;font-weight:400;color:var(--ok);font-size:14px}
+.sec{font-size:14px;font-weight:800;color:var(--main);margin:16px 0 0;letter-spacing:.02em}
+.tabs{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);z-index:3;padding-bottom:env(safe-area-inset-bottom)}.tabs div{max-width:560px;margin:auto;display:flex}.tabs button{flex:1;border:0;background:none;min-height:62px;text-align:center;font-weight:600;font-size:14px;color:var(--soft);padding:4px 2px;line-height:1.15}.tabs button i{display:block;font-style:normal;font-size:20px}.tabs button[aria-pressed=true]{color:var(--main);font-weight:800;box-shadow:inset 0 4px var(--main)}.tabs [lang=th]{text-align:center;font-size:11px}
+label.f{display:block;font-weight:600;margin-top:14px}input[type=number],input[type=date],input[type=text],input[type=password],textarea,select{display:block;width:100%;min-height:54px;border:2px solid var(--line);border-radius:12px;padding:6px 14px;font-size:20px;background:#fff;margin-top:4px}textarea{min-height:80px;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.chips span{border-radius:8px;padding:5px 10px;font-weight:700;font-size:15px;background:var(--pale);color:var(--main)}.chips .bad{background:#fde8e6;color:var(--bad)}.chips .warn{background:var(--amb2);color:var(--amb)}
+.note{background:var(--pale);border-radius:12px;padding:12px 14px;margin-top:12px}.note p{margin:0 0 6px}.note p:last-child{margin:0}.note.bad{background:#fde8e6}.note.good{background:#dff3e2}.note.amb{background:var(--amb2)}.err{color:var(--bad);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{border:0;background:var(--pale);border-radius:14px;padding:12px 6px;text-align:center;font-weight:600;font-size:14px;line-height:1.2}.stat b{display:block;font-size:30px;font-weight:800;color:var(--main);line-height:1.1}.stat [lang=th]{text-align:center;font-size:11px}.stat.hot{background:var(--hit)}.stat.hot b{color:#1c1c00}.stat.amb{background:var(--amb2)}.stat.amb b{color:var(--amb)}.stat.red{background:#fde8e6}.stat.red b{color:var(--bad)}
+.feed{background:#f3f1dc;border-radius:14px;padding:14px;margin-bottom:10px}.feed>b{font-size:19px}.feed .cnt{float:inline-end;font-weight:800;color:var(--main)}.mix{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.mix div{background:#fff;border-radius:10px;padding:6px 2px;text-align:center;font-size:13px;line-height:1.2}.mix [lang=th]{text-align:center;font-size:11px}.mix strong{display:block;font-size:22px;line-height:1.25}
+.when{font-weight:800;font-size:15px;margin:10px 0 0;color:var(--soft)}
+.lst{margin:0;padding:0;list-style:none}.lst li{display:flex;gap:10px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--line)}.lst li b{flex:none}.lst li .sub{color:var(--soft);font-size:15px;flex:1}.lst li .d{color:var(--soft);font-size:14px;flex:none}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:800;background:var(--amb2);color:var(--amb)}.tag.ok{background:#dff3e2;color:var(--ok)}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pc{border:0;padding:0;background:var(--pale);border-radius:12px;overflow:hidden;text-align:start}.pc img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#dde6df}.pc div{padding:8px;font-size:14px}.pc.new{outline:3px solid var(--hit)}
+.ph{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#e8efe9;margin:10px 0 0}
+.pick{position:relative;display:grid;place-content:center;text-align:center;min-height:120px;border:2px dashed #9fb3a5;border-radius:14px;margin-top:10px;font-weight:800;color:var(--main);background:var(--pale)}.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.pick [lang=th]{text-align:center}
+#zoom{position:fixed;inset:0;z-index:20;background:#000d;display:grid;place-items:center;padding:10px}#zoom img{max-width:100%;max-height:92vh;border-radius:8px}
+.wait{position:fixed;inset:0 0 auto;height:5px;background:var(--hit);z-index:9;animation:w 1.2s infinite alternate ease-in-out;transform-origin:right}@keyframes w{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#16301f;color:#fff;padding:12px 22px;border-radius:24px;z-index:20;font-weight:600;text-align:center;max-width:92%}.toast [lang=th]{color:#d7eadc;text-align:center}
+.kid{display:grid;grid-template-columns:1.1fr 1fr;gap:8px;align-items:center;margin-top:8px}.kid input{margin:0}
+.link{border:0;background:none;color:var(--main);text-decoration:underline;min-height:44px;padding:0;font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style></head><body><div id="app"></div><div class="wait" id="wait" hidden></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzMMEep7SC6YTDdKNCELWDD9dcl4WW4eYq3i_vaDmH56ZXe7mnH0t-uHcWTAn08kzOZQA/exec';
+const th=t=>t?`<span lang="th">${t}</span>`:'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const GR={'חולבות':'แพะรีดนม','קולוסטרום':'แม่ใหม่ (นมน้ำเหลือง)','יבשות אחרי הרבעה':'แพะแห้งนม (ท้อง)','צפירות':'แพะสาว','גדיות':'ลูกแพะเพศเมีย','גדי':'ลูกแพะ'};
+const GRS={'יבשות אחרי הרבעה':'יבשות'};
+const g=x=>esc(GRS[x]||x)+th(GR[x]);
+const SYM=[['צליעה / כאב ברגל','ขาเจ็บ'],['שלשול','ท้องเสีย'],['פצע בעטין','นมเป็นแผล'],['בעיה בעטין','เต้านมมีปัญหา'],['חום','ไข้'],['פצע','แผล'],['לא אוכלת','ไม่กินอาหาร'],['שיעול / נזלת','ไอ / น้ำมูก'],['חולה – אחר','ป่วย – อื่นๆ']];
+const TIMES={'בוקר':['בוקר','เช้า'],'צהריים':['צהריים','กลางวัน'],'כללי':['אם היו המלטות','ถ้ามีการคลอด']};
+let TOKEN=null,ME=null,TAB='',D={},busy=0;
+const st=()=>{try{return localStorage}catch(e){return null}};
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const dmy=s=>{if(!s)return'';const p=s.slice(0,10).split('-');return p.length<3?s:p[2]+'/'+p[1]+(s.length>10?' '+s.slice(11,16):'')};
+function toast(he,t){const d=document.createElement('div');d.className='toast';d.innerHTML=esc(he)+th(t);document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
+async function call(f,...a){
+  busy++;$('wait').hidden=false;
+  try{
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({f,t:TOKEN,a}),credentials:'omit'});
+    const j=await r.json();
+    if(j.err){if(j.auth){out();}throw new Error(j.err)}
+    return j.ok;
+  }finally{if(!--busy)$('wait').hidden=true}
+}
+function fail(e){toast('משהו השתבש – נסו שוב','ผิดพลาด – ลองใหม่');console.error(e)}
+const app=h=>{$('app').innerHTML=h;window.scrollTo(0,0)};
+const seg=(id,opts,val,cls)=>`<div class="${cls||'two'}" id="${id}">`+opts.map(o=>`<button type="button" class="opt" data-v="${esc(o[0])}" aria-pressed="${o[0]===val}" onclick="pick('${id}',this)">${o[1]}</button>`).join('')+'</div>';
+function pick(id,b){[...$(id).children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true')}
+const sv=id=>{const b=$(id)&&$(id).querySelector('[aria-pressed=true]');return b?b.dataset.v:''};
+const v=id=>$(id)?$(id).value.trim():'';
+
+// ---------- כניסה ----------
+function login(err){
+  app(`<div class="hero"><img src="../farm.webp" alt=""><h1>גבעות עולם</h1><p>הדיר · ניהול העדר${th('คอกแพะ · จัดการฝูงแพะ')}</p></div><main>
+  <h2>מי נכנס?${th('ใครเข้าใช้งาน?')}</h2>
+  <label class="f">מספר עובד${th('หมายเลขคนงาน')}<input type="number" inputmode="numeric" id="ln" autocomplete="username"></label>
+  <label class="f">קוד${th('รหัส')}<input type="password" inputmode="numeric" id="lc" autocomplete="current-password"></label>
+  ${err?`<p class="err">מספר או קוד לא נכונים${th('หมายเลขหรือรหัสไม่ถูกต้อง')}</p>`:''}
+  <button class="big" onclick="doLogin()">כניסה${th('เข้าใช้งาน')}</button></main>`);
+}
+async function doLogin(){
+  try{const r=await call('login',v('ln'),v('lc'));if(!r.ok)return login(1);TOKEN=r.token;ME=r.user;const s=st();if(s)s.setItem('dirTok',TOKEN);go(ME.mgr?'dash':'home')}catch(e){fail(e)}
+}
+function out(){if(TOKEN)fetch(API,{method:'POST',body:JSON.stringify({f:'logout',t:TOKEN,a:[]}),credentials:'omit'}).catch(()=>{});TOKEN=null;ME=null;const s=st();if(s)s.removeItem('dirTok');login()}
+const TABS_W=[['home','🏠','בית','หน้าแรก'],['report','📝','דיווח','รายงาน'],['photo','📷','תמונה','รูปภาพ'],['feed','🌾','האכלה','อาหาร']];
+const TABS_M=[['dash','📊','מצב','ภาพรวม'],['tasks','✅','משימות','งาน'],['recs','💡','המלצות','คำแนะนำ'],['report','📝','דיווח','รายงาน'],['photos','🖼️','תמונות','รูปภาพ'],['feed','🌾','האכלה','อาหาร']];
+function frame(title,thT,body){
+  const tabs=(ME.mgr?TABS_M:TABS_W).map(t=>`<button aria-pressed="${TAB===t[0]}" onclick="go('${t[0]}')"><i>${t[1]}</i>${t[2]}${th(t[3])}</button>`).join('');
+  app(`<div class="top"><div><b>🐐 ${esc(ME.name)}</b><button onclick="out()">יציאה${th('ออก')}</button></div></div><header><h1>${title}</h1>${thT?`<p>${th(thT)}</p>`:''}</header><main>${body}</main><nav class="tabs"><div>${tabs}</div></nav>`);
+}
+function go(t){TAB=t;({home:vHome,report:vReport,photo:vPhoto,feed:vFeed,dash:vDash,tasks:vTasks,recs:vRecs,photos:vPhotos,reports:vReports}[t]||vHome)()}
+
+// ---------- בית עובד ----------
+async function vHome(){try{D.home=await call('getHome');drawHome()}catch(e){fail(e)}}
+function drawHome(){
+  const d=D.home,open=d.tasks.filter(t=>t.status==='פתוחה'),done=d.daily.filter(i=>i.done).length;
+  let h=`<h2>משימות מהמנהלת${th('งานจากหัวหน้า')}</h2>`;
+  if(!d.tasks.length)h+=`<div class="note good"><p>אין משימות פתוחות 👍${th('ไม่มีงานค้าง')}</p></div>`;
+  d.tasks.forEach(t=>{const dn=t.status!=='פתוחה';
+    h+=`<div class="job ${dn?'done':'hot'}"><span class="st">${dn?'✓ בוצע'+th('เสร็จแล้ว'):'לביצוע'+th('ต้องทำ')}</span><b>${esc(t.th||t.he)}</b>${t.th?`<div>${esc(t.he)}</div>`:''}${t.goats?`<div>🐐 ${esc(t.goats)}</div>`:''}`+
+    (dn?'':`<label class="f">הערה (לא חובה)${th('หมายเหตุ (ไม่บังคับ)')}<textarea id="tn_${t.id}"></textarea></label><button class="big" onclick="doTask('${t.id}',this)">✓ ביצעתי${th('ทำเสร็จแล้ว')}</button>`)+'</div>'});
+  h+=`<h2>משימות קבועות להיום <small>${done}/${d.daily.length}</small>${th('งานประจำวันนี้')}</h2><div class="prog"><i style="width:${d.daily.length?Math.round(done*100/d.daily.length):0}%"></i></div>`;
+  let last='';
+  d.daily.forEach(i=>{if(i.time!==last){last=i.time;const T=TIMES[i.time]||[i.time,''];h+=`<div class="sec">${T[0]}${th(T[1])}</div>`}
+    h+=`<button class="tick ${i.done?'on':''}" onclick="tick('${i.id}',${!i.done})"><span class="bx">${i.done?'✓':''}</span><span class="t">${esc(i.th)}${th(i.he)}${i.done?`<small>${esc(i.done.by)} ${esc(i.done.time)}${i.done.note?' · '+esc(i.done.note):''}</small>`:''}</span></button>`});
+  h+=`<h2>דיווח מהיר${th('รายงานด่วน')}</h2><div class="two">`+[['kidding','🍼 המלטה','คลอดลูก'],['death','✝️ תמותה','แพะตาย'],['sick','🤒 מחלה','แพะป่วย'],['photo','📷 תמונה','รูปภาพ']].map(x=>`<button class="opt" onclick="${x[0]==='photo'?"go('photo')":`TAB='report';rForm('${x[0]}')`}">${x[1]}${th(x[2])}</button>`).join('')+'</div>';
+  frame('שלום '+esc(ME.name),'สวัสดี · '+dmy(d.today),h);
+}
+async function tick(id,on){
+  const it=D.home.daily.find(i=>i.id===id);let note='';
+  if(on&&/חליבת|שאריות/.test(it.he))note=prompt('הערה? (לא חובה) / หมายเหตุ?','')||'';
+  it.done=on?{by:ME.name,time:'',note}:null;drawHome();
+  try{D.home.daily=await call('toggleDaily',id,on,note);if(TAB==='home')drawHome()}catch(e){fail(e);vHome()}
+}
+async function doTask(id,b){b.disabled=true;try{D.home=await call('completeTask',id,v('tn_'+id));toast('נשלח ✓','ส่งแล้ว ✓');drawHome()}catch(e){b.disabled=false;fail(e)}}
+
+// ---------- דיווח ----------
+const RT=[['kidding','🍼 המלטה','คลอดลูก'],['death','✝️ תמותה','แพะตาย'],['sick','🤒 מחלה','แพะป่วย'],['treat','💉 טיפול / תרופה','รักษา / ให้ยา']];
+const RT_M=[['dry','🥛 ייבוש','หยุดรีดนม'],['breed','🐏 הרבעה','ผสมพันธุ์'],['move','↔️ העברת קבוצה','ย้ายกลุ่ม'],['sale','🚚 מכירה / הוצאה','ขาย / นำออก'],['ear','🏷️ מספר אוזן חדש','เบอร์หูใหม่']];
+function vReport(){
+  const list=ME.mgr?RT.concat(RT_M):RT;
+  frame('דיווח','รายงาน',`<h2>מה קרה?${th('เกิดอะไรขึ้น?')}</h2>`+list.map(x=>`<button class="opt" onclick="rForm('${x[0]}')">${x[1]}${th(x[2])}<small>›</small></button>`).join(''));
+}
+const goatF=(id,he,thT,multi)=>`<label class="f">${he}${th(thT)}<input type="${multi?'text':'number'}" inputmode="${multi?'text':'numeric'}" id="${id}" oninput="live('${id}')"></label><div class="chips" id="${id}_c"></div>`;
+let lt={};
+function live(id){clearTimeout(lt[id]);const val=$(id).value;if(!val.trim()){$(id+'_c').innerHTML='';return}
+  lt[id]=setTimeout(async()=>{try{const r=await call('checkGoats',val);if($(id).value!==val)return;
+    $(id+'_c').innerHTML=r.map(c=>`<span class="${!c.found?'bad':!c.active?'warn':''}">${esc(c.n)} · ${!c.found?'לא בספר העדר ไม่พบ':!c.active?esc(c.status):esc(GRS[c.group]||c.group)+(c.ear!==c.n?' ('+esc(c.ear)+')':'')}</span>`).join('')}catch(e){}},500)}
+let RTYPE='',kidN=0;
+function rForm(t){
+  RTYPE=t;kidN=0;const n=RT.concat(RT_M).find(x=>x[0]===t);
+  let h=`<label class="f">תאריך${th('วันที่')}<input type="date" id="rdate" value="${today()}" max="${today()}"></label>`;
+  if(t==='kidding'){
+    h+=goatF('rg','מספר האמא','หมายเลขแม่แพะ');
+    h+=`<label class="f">איך הייתה ההמלטה?${th('การคลอดเป็นอย่างไร?')}</label>`+seg('rtype',[['רגילה','רגילה'+th('ปกติ')],['קשה','קשה'+th('ยาก')],['הפלה','הפלה'+th('แท้งลูก')],['גדי מת ברחם','גדי מת ברחם'+th('ลูกตายในท้อง')]],'רגילה');
+    h+=`<div class="row2"><label class="f">כמה נולדו${th('เกิดกี่ตัว')}<input type="number" inputmode="numeric" id="rborn" value="1" min="0"></label><label class="f">מתוכם מתים${th('ตายกี่ตัว')}<input type="number" inputmode="numeric" id="rdead" value="0" min="0"></label></div>`;
+    h+=`<label class="f">גדיים חיים – מספר אוזן ומין${th('ลูกแพะที่มีชีวิต – เบอร์หูและเพศ')}</label><div id="kids"></div><button class="big alt" onclick="addKid()">+ עוד גדי${th('เพิ่มลูกแพะ')}</button>`;
+  }else if(t==='death'){h+=goatF('rg','מספר העז','หมายเลขแพะ')+`<label class="f">סיבת המוות${th('สาเหตุการตาย')}<input type="text" id="r1"></label>`}
+  else if(t==='sick'){h+=goatF('rg','מספרי עיזים (אפשר כמה, עם רווח)','หมายเลขแพะ (หลายตัวได้ เว้นวรรค)',1)+`<label class="f">מה יש לה?${th('อาการ')}</label>`+seg('rsym',SYM.map(s=>[s[0],s[0]+th(s[1])]),'')+`<label class="f">קיבלה טיפול?${th('ได้รับการรักษาแล้วหรือไม่?')}</label>`+seg('rtr',[['טופלה','כן'+th('ใช่')],['לא טופלה','לא'+th('ไม่')]],'')+`<label class="f">תרופה ומינון${th('ยาและขนาดยา')}<input type="text" id="r3"></label>`}
+  else if(t==='treat'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">תרופה ומינון${th('ยาและขนาดยา')}<input type="text" id="r1"></label><label class="f">סיבה${th('สาเหตุ')}<input type="text" id="r2"></label>`}
+  else if(t==='dry'){h+=goatF('rg','מספרי עיזים לייבוש','หมายเลขแพะ',1)}
+  else if(t==='breed'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">מספר תיש${th('หมายเลขพ่อพันธุ์')}<input type="text" id="r1"></label>`}
+  else if(t==='move'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">לאיזו קבוצה?${th('ย้ายไปกลุ่มไหน?')}</label>`+seg('rtarget',['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'].map(x=>[x,g(x)]).concat([['מכלאת הוצאה','מכלאת הוצאה'+th('คอกนำออก')]]),'')}
+  else if(t==='sale'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">לאן?${th('ไปที่ไหน?')}</label>`+seg('rwhere',[['נמכרה','נמכרה'+th('ขาย')],['לשחיטה','לשחיטה'+th('ส่งเชือด')],['אחר','אחר'+th('อื่นๆ')]],'נמכרה','three')}
+  else if(t==='ear'){h+=goatF('rg','מספר ממשלתי','หมายเลขทะเบียนรัฐ')+`<label class="f">מספר אוזן חדש${th('เบอร์หูใหม่')}<input type="number" inputmode="numeric" id="r1"></label>`}
+  h+=`<label class="f">הערות (לא חובה)${th('หมายเหตุ (ไม่บังคับ)')}<textarea id="rnote"></textarea></label><div id="rw"></div><button class="big" id="rs" onclick="send(false)">שליחה${th('ส่ง')}</button><button class="big alt" onclick="go('report')">ביטול${th('ยกเลิก')}</button>`;
+  frame(n[1],n[2],h);if(t==='kidding')addKid();
+}
+function addKid(){kidN++;const d=document.createElement('div');d.className='kid';d.innerHTML=`<input type="number" inputmode="numeric" placeholder="מספר גדי / เบอร์" id="k${kidN}">`+seg('ks'+kidN,[['f','נקבה'+th('ตัวเมีย')],['m','זכר'+th('ตัวผู้')]],'f');$('kids').appendChild(d)}
+async function send(force){
+  const t=RTYPE,r={type:t,date:v('rdate'),goats:v('rg'),note:v('rnote'),force};
+  if(!r.goats)return toast('חסר מספר עז','ยังไม่ใส่หมายเลขแพะ');
+  if(t==='kidding'){r.d1=sv('rtype');r.d2=v('rborn');r.d3=v('rdead');r.kids=[];for(let i=1;i<=kidN;i++){if(v('k'+i))r.kids.push({n:v('k'+i),sex:sv('ks'+i)})}}
+  else if(t==='death'||t==='breed'||t==='ear')r.d1=v('r1');
+  else if(t==='sick'){r.d1=sv('rsym')||'חולה';r.d2=sv('rtr');r.d3=v('r3')}
+  else if(t==='treat'){r.d1=v('r1');r.d2=v('r2')}
+  else if(t==='move'){r.d1=sv('rtarget');if(!r.d1)return toast('בחרי קבוצה','เลือกกลุ่ม')}
+  else if(t==='sale')r.d1=sv('rwhere');
+  const b=$('rs');b.disabled=true;
+  try{const res=await call('submitReport',r);b.disabled=false;
+    if(res.ok){toast('נשלח ✓','ส่งแล้ว ✓');return go(ME.mgr?'report':'home')}
+    let w='';if(res.unknown&&res.unknown.length)w+=`<p>❗ לא בספר העדר: <b>${esc(res.unknown.join(', '))}</b>${th('ไม่พบในทะเบียนแพะ')}</p>`;
+    if(res.inactive&&res.inactive.length)w+=`<p>❗ כבר לא בעדר: <b>${esc(res.inactive.join(', '))}</b>${th('ไม่อยู่ในฝูงแล้ว')}</p>`;
+    if(res.dup&&res.dup.length)w+=`<p>❗ מספר גדי כבר קיים: <b>${esc(res.dup.join(', '))}</b>${th('เบอร์ลูกแพะนี้มีอยู่แล้ว')}</p>`;
+    $('rw').innerHTML=`<div class="note amb">${w}<p>בדקו את המספר. אם הוא נכון – שלחו בכל זאת.${th('ตรวจหมายเลข ถ้าถูกต้อง ส่งต่อได้')}</p><button class="big red" onclick="send(true)">שליחה בכל זאת${th('ส่งต่อ')}</button></div>`;
+  }catch(e){b.disabled=false;fail(e)}
+}
+
+// ---------- תמונה ----------
+let PH=null;
+function vPhoto(){PH=null;frame('תמונה למנהלת','ส่งรูปให้หัวหน้า',`<div class="pick" id="pk">📷 צילום או בחירת תמונה${th('ถ่ายรูป / เลือกรูป')}<input type="file" accept="image/*" capture="environment" onchange="loadPh(this)"></div><img class="ph" id="prev" hidden>`+goatF('pg','מספרי עיזים (לא חובה)','หมายเลขแพะ (ไม่บังคับ)',1)+`<label class="f">מה רואים בתמונה?${th('ในรูปมีอะไร?')}<textarea id="pn"></textarea></label><button class="big" id="ps" onclick="sendPh()">שליחה${th('ส่ง')}</button>`)}
+const shrink=(img,max,q)=>{const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q).split(',')[1]};
+function loadPh(inp){const f=inp.files&&inp.files[0];if(!f)return;const u=URL.createObjectURL(f),img=new Image();img.onload=()=>{PH={data:shrink(img,1400,.75),thumb:shrink(img,240,.6)};$('prev').src=u;$('prev').hidden=false};img.src=u}
+async function sendPh(){if(!PH)return toast('קודם בוחרים תמונה','เลือกรูปก่อน');const b=$('ps');b.disabled=true;try{await call('uploadPhoto',{data:PH.data,thumb:PH.thumb,note:v('pn'),goats:v('pg')});toast('נשלח ✓','ส่งแล้ว ✓');go(ME.mgr?'photos':'home')}catch(e){b.disabled=false;fail(e)}}
+
+// ---------- האכלה ----------
+async function vFeed(){try{const f=await call('getFeeding');
+  const C=[['תערובת','เมล็ด',3],['תירס','ข้าวโพด',2],['חציר','หญ้าแห้ง',1],['קופורין','วิตามิน',0]];
+  const part=(r,k)=>`<div class="mix">`+C.map(c=>`<div><strong>${esc(r[k][c[2]]||'0')}</strong>${c[0]}${th(c[1])}</div>`).join('')+'</div>';
+  frame('דף האכלות','ตารางให้อาหาร · '+esc(f.date),f.rows.filter(r=>+r.count>0).map(r=>`<div class="feed"><span class="cnt">${esc(r.count)} 🐐</span><b>${esc(r.he)}</b>${th(r.th)}<div class="when">🌅 בוקר 08:00 · เช้า</div>${part(r,'am')}<div class="when">☀️ צהריים 14:00 · กลางวัน</div>${part(r,'pm')}<div class="when">${esc(r.per)} ק"ג לעז ליום · กก./ตัว/วัน</div></div>`).join('')+`<p style="color:var(--soft);font-size:14px">כל המספרים בק"ג · ทุกตัวเลขเป็น กก.</p>`)}catch(e){fail(e)}}
+
+// ---------- מנהלת ----------
+async function vDash(){try{D.dash=await call('getDash');drawDash()}catch(e){fail(e)}}
+function drawDash(){
+  const d=D.dash,c=d.counts,dd=d.daily.filter(i=>i.done).length;
+  let h=`<h2>העדר היום <small>${d.total} עיזים</small></h2><div class="stats">`+['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'].map(x=>`<div class="stat"><b>${c[x]||0}</b>${esc(GRS[x]||x)}</div>`).join('')+`<div class="stat"><b>${d.kidsFarm}</b>גדיים בחווה</div></div>`;
+  h+=`<h2>מה מחכה לך</h2><div class="stats">
+  <button class="stat ${d.newRecs?'hot':''}" onclick="go('recs')"><b>${d.newRecs}</b>המלצות</button>
+  <button class="stat ${d.tasksOpen?'amb':''}" onclick="go('tasks')"><b>${d.tasksOpen}</b>משימות פתוחות</button>
+  <button class="stat ${d.unseen?'red':''}" onclick="go('photos')"><b>${d.unseen}</b>תמונות חדשות</button></div>`;
+  h+=`<div class="job ${dd<d.daily.length?'amb':''}" style="margin-top:10px"><span class="st">${dd}/${d.daily.length}</span><b>משימות קבועות היום</b><div class="prog"><i style="width:${d.daily.length?Math.round(dd*100/d.daily.length):0}%"></i></div>${d.daily.filter(i=>!i.done).length?`<div style="margin-top:8px;font-size:15px;color:var(--soft)">עוד לא סומן: ${d.daily.filter(i=>!i.done).map(i=>esc(i.he)).join(' · ')}</div>`:''}</div>`;
+  if(d.dryDue.length)h+=`<h2>🥛 לייבוש עד שבוע <small>${d.dryDue.length}</small></h2><ul class="lst">${d.dryDue.map(x=>`<li><b>${esc(x.n)}</b><span class="sub"></span><span class="d">${dmy(x.d)}</span></li>`).join('')}</ul>`;
+  if(d.expKid.length)h+=`<h2>🍼 צפויות להמליט ב-14 יום <small>${d.expKid.length}</small></h2><ul class="lst">${d.expKid.map(x=>`<li><b>${esc(x.n)}</b><span class="sub">${esc(GRS[x.group]||x.group)}</span><span class="d">${dmy(x.d)}</span></li>`).join('')}</ul>`;
+  h+=`<h2>📝 דיווחים אחרונים</h2>`+repList(d.reports.slice(0,8))+`<button class="big alt" onclick="go('reports')">כל הדיווחים</button>`;
+  frame('מצב הדיר',dmy(d.today),h);
+}
+function repLine(r){const x=r.type==='המלטה'?`${r.d1} · ${r.d2} גדיים${r.d3&&r.d3!=='0'?' ('+r.d3+' מתים)':''}${r.kids?' · '+r.kids:''}`:[r.d1,r.d2,r.d3].filter(String).join(' · ');return esc(x+(r.note?' · '+r.note:'')+(r.noteHe?' ('+r.noteHe+')':''))}
+function repList(l){if(!l.length)return `<div class="note"><p>אין דיווחים</p></div>`;return `<ul class="lst">`+l.map(r=>`<li style="display:block"><span class="tag ${r.status==='חדש'?'':'ok'}" style="float:inline-end">${r.status==='חדש'?'ייקלט הלילה':'נקלט'}</span><b>${esc(r.type)}</b> · 🐐 ${esc(r.goats)}<div style="color:var(--soft);font-size:15px">${repLine(r)}</div><div style="color:var(--soft);font-size:13px">${dmy(r.date)} · ${esc(r.by)}${r.status!=='חדש'&&r.status.startsWith('בעיה')?' · ⚠️ '+esc(r.status):''}</div></li>`).join('')+'</ul>'}
+async function vReports(){try{const l=await call('getReports',7);frame('דיווחים','7 ימים אחרונים',repList(l))}catch(e){fail(e)}}
+
+async function vTasks(){try{D.tasks=await call('getTasks');drawTasks()}catch(e){fail(e)}}
+function drawTasks(){
+  const d=D.tasks,ws=[['כולם','כולם']].concat(d.workers.map(w=>[w.id,esc(w.name)]));
+  let h=`<h2>משימה חדשה</h2><label class="f">מה לעשות?<textarea id="tt" placeholder="למשל: לנקות את מכלאת ההמלטה"></textarea></label><p style="color:var(--soft);font-size:14px;margin:4px 0 0">התרגום לתאילנדית אוטומטי</p>
+  <label class="f">למי?</label>${seg('to',ws,'כולם',ws.length>2?'three':'two')}
+  <label class="f">לאיזה יום?<input type="date" id="tdate" value="${today()}"></label>
+  ${goatF('tg','מספרי עיזים (לא חובה)','',1)}
+  <label class="f">אחרי הביצוע – לעדכן בספר העדר (לא חובה)<select id="ta"><option value="">לא לעדכן</option><option value="ייבוש">ייבוש → יבשות</option><option value="העברת קבוצה:חולבות">העברה לחולבות</option><option value="העברת קבוצה:צפירות">העברה לצפירות</option><option value="העברת קבוצה:גדיות">העברה לגדיות</option><option value="העברת קבוצה:יבשות אחרי הרבעה">העברה ליבשות</option><option value="העברת קבוצה:מכלאת הוצאה">העברה למכלאת הוצאה</option><option value="טיפול">רישום טיפול</option></select></label>
+  <button class="big" id="tsend" onclick="sendTask()">שליחת המשימה</button>`;
+  [['פתוחה','פתוחות'],['בוצעה','בוצעו'],['בוטלה','בוטלו']].forEach(s=>{const l=d.list.filter(t=>t.status===s[0]);if(!l.length)return;
+    h+=`<h2>${s[1]} <small>${l.length}</small></h2>`+l.map(t=>`<div class="job ${s[0]==='פתוחה'?'amb':'done'}"><span class="st">${dmy(t.date)}</span><b>${esc(t.he)}</b>${t.th?th(esc(t.th)):''}<div style="font-size:15px;color:var(--soft)">למי: ${esc(t.to)}${t.goats?' · 🐐 '+esc(t.goats):''}${t.action?' · ⚙️ '+esc(t.action):''}${t.source==='המלצה'?' · 💡':''}</div>${t.status==='בוצעה'?`<div style="font-size:15px">✓ ${esc(t.by)} · ${dmy(t.doneAt)}${t.note?'<br>💬 '+esc(t.note)+(t.noteHe?' ('+esc(t.noteHe)+')':''):''}</div>`:''}${s[0]==='פתוחה'?`<button class="link" onclick="cancelT('${t.id}')">ביטול המשימה</button>`:''}</div>`).join('')});
+  frame('משימות','งาน',h);
+}
+async function sendTask(){const o={text:v('tt'),to:sv('to'),date:v('tdate'),goats:v('tg'),action:$('ta').value};if(!o.text)return toast('חסר תיאור משימה','');const b=$('tsend');b.disabled=true;try{await call('createTask',o);toast('המשימה נשלחה ✓','');vTasks()}catch(e){b.disabled=false;fail(e)}}
+async function cancelT(id){if(!confirm('לבטל את המשימה?'))return;try{D.tasks=await call('cancelTask',id);drawTasks()}catch(e){fail(e)}}
+
+async function vRecs(){try{const r=await Promise.all([call('getRecs'),D.tasks?D.tasks:call('getTasks')]);D.tasks=r[1];drawRecs(r[0])}catch(e){fail(e)}}
+function drawRecs(l){
+  const ws=[['כולם','כולם']].concat(D.tasks.workers.map(w=>[w.id,esc(w.name)]));
+  let h=l.length?'':`<div class="note good"><p>אין המלצות חדשות. ההמלצות מתעדכנות כל לילה.</p></div>`;
+  l.forEach(r=>{const n=r.goats.split(' ').filter(String).length;h+=`<div class="job hot"><span class="st">${n} עיזים</span><b>${esc(r.type)}</b><p style="margin:4px 0">${esc(r.reason)}</p><details><summary style="cursor:pointer;font-weight:600">הצגת המספרים</summary><p style="word-spacing:6px">${esc(r.goats)}</p></details><label class="f">למי לשלוח?</label>${seg('rw_'+r.id,ws,'כולם',ws.length>2?'three':'two')}<div class="row2"><button class="big" onclick="recT('${r.id}',this)">שלח כמשימה</button><button class="big alt" onclick="recNo('${r.id}')">לא עכשיו</button></div></div>`});
+  frame('המלצות','คำแนะนำ',h);
+}
+async function recT(id,b){b.disabled=true;try{await call('recToTask',id,sv('rw_'+id),today(),'');toast('נשלח כמשימה ✓','');D.tasks=null;vRecs()}catch(e){b.disabled=false;fail(e)}}
+async function recNo(id){try{drawRecs(await call('dismissRec',id))}catch(e){fail(e)}}
+
+async function vPhotos(){try{const l=await call('getPhotos');
+  frame('תמונות מהעובדים','รูปภาพ',`<button class="big alt" onclick="go('photo')">📷 צילום תמונה</button>`+(l.length?'<div class="photos" style="margin-top:12px">'+l.map(p=>`<button class="pc ${p.seen?'':'new'}" onclick="zoom('${p.file}')"><img src="data:image/jpeg;base64,${p.thumb}" alt=""><div>${p.goats?'🐐 '+esc(p.goats)+'<br>':''}${esc(p.noteHe||p.note)}<div style="color:var(--soft);font-size:13px">${dmy(p.ts)} · ${esc(p.by)}</div></div></button>`).join('')+'</div>':`<div class="note"><p>אין תמונות עדיין</p></div>`))}catch(e){fail(e)}}
+async function zoom(f){const z=document.createElement('div');z.id='zoom';z.innerHTML='<div style="color:#fff">טוען...</div>';z.onclick=()=>z.remove();document.body.appendChild(z);try{z.innerHTML=`<img src="data:image/jpeg;base64,${await call('getPhoto',f)}" alt="">`}catch(e){z.remove();fail(e)}}
+
+// ---------- התחלה ----------
+(async()=>{
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const s=st();TOKEN=s&&s.getItem('dirTok');
+  if(!TOKEN)return login();
+  try{ME=await call('whoami');go(ME.mgr?'dash':'home')}catch(e){TOKEN=null;login()}
+})();
+</script></body></html>
