@@ -40,7 +40,8 @@ function materials() {
         unit: r['יחידה'], vol: parseFloat(r['נפח תרסיס בתווית (ליטר לדונם)']) || 0, vols: String(r['נפח תרסיס בתווית (ליטר לדונם)']), phi: String(r['ימי המתנה לבציר']), back: r['כניסה חוזרת לכרם'],
         limits: r['הגבלות חשובות'], opts: r['אפשרויות מינון'] || '', noYoung: r['אסור בחלקות צעירות'] === 'כן', noTwo: r['אסור שנתיים ברצף'] === 'כן',
         perYear: +r['מקסימום פעמים בשנה'] || 0, he: r['הערה לעובד'] || '', th: r['הערה לעובד בתאילנדית'] || '', mix: String(r['מותר לערבב עם'] || '').split(',').map(function (x) { return x.trim(); }), pic: r['תמונה'] || '',
-        srf: +r['ריכוז משטח (אחוז)'] > 0 ? String(r['משטח'] || '').trim() : '', srfPct: +r['ריכוז משטח (אחוז)'] || 0, srfTo: +r['משטח נדרש עד מינון'] || 0};
+        srf: +r['ריכוז משטח (אחוז)'] > 0 ? String(r['משטח'] || '').trim() : '', srfPct: +r['ריכוז משטח (אחוז)'] || 0, srfTo: +r['משטח נדרש עד מינון'] || 0,
+        srfNo: String(r['משטח לא נדרש יחד עם'] || '').split(',').map(function (x) { return x.trim(); }).filter(String), gly: +r['גלייפוסט (גרם לליטר)'] || 0};
     });
 }
 function plots() {
@@ -131,7 +132,7 @@ function managerSend(code, q) {
       'מהירות': speed, 'מים (ליטר)': c.water, 'מיכלים מלאים': c.full, 'נפח מיכל': c.tank, 'מים במיכל אחרון': c.rest, 'אישורים חריגים': notes.join(', '), 'מצב': 'פתוח', 'בוצע': ''};
     it.forEach(function (x, i) { var k = i ? ' 2' : '', z = calc(x.m, x.dose, area, sp);
       rec['חומר' + k] = x.m.name; rec['מינון' + k] = x.dose; rec['יחידה' + k] = x.m.unit; rec['כמות חומר' + k] = z.total; rec['במיכל מלא' + k] = z.fullAmt; rec['במיכל אחרון' + k] = z.restAmt; });
-    rec['משטח'] = it.map(function (x) { return needSrf(x.m, x.dose); }).filter(String)[0] || '';
+    rec['משטח'] = it.map(function (x) { return needSrf(x.m, x.dose, it.map(function (y) { return y.m.name; })); }).filter(String)[0] || '';
     if (rec['משטח'] && !q.srf) throw new Error('צריך לאשר שהוספת משטח להוראה.');
     tab('הוראות').appendRow(tab('הוראות').getDataRange().getValues()[0].map(function (k) { return k in rec ? rec[k] : ''; }));
   } finally { L.releaseLock(); }
@@ -150,8 +151,8 @@ function calc(m, dose, area, s) {
   var f = full ? roundAmt(s.tank * strength, m, dose) : 0, r = rest ? roundAmt(rest * strength, m, dose) : 0;
   return {water: full * s.tank + rest, total: full * f + r, full: full, tank: s.tank, fullAmt: f, rest: rest, restAmt: r};
 }
-function needSrf(m, dose) { // the surfactant that the label asks for at this dose
-  return m.srf && dose > 0 && (!m.srfTo || dose <= m.srfTo) ? m.srf + ' ' + m.srfPct + '%' : '';
+function needSrf(m, dose, names) { // the surfactant that the label asks for at this dose. names: everything in the tank
+  return m.srf && dose > 0 && !(names || []).some(function (n) { return m.srfNo.indexOf(n) >= 0; }) && (!m.srfTo || dose <= m.srfTo) ? m.srf + ' ' + m.srfPct + '%' : '';
 }
 function roundAmt(x, m, dose) { // to 100 ml or g. A product dosed in tens (under 100) is not rounded, only to a whole ml. A small amount gets a finer step, so that rounding never moves the dose by over 5% or past the label's maximum
   var steps = dose < 100 ? [1] : [100, 50, 10, 5, 1];
