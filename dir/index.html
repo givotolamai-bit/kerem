@@ -83,10 +83,20 @@ function login(err){
   <label class="f">מספר עובד${th('หมายเลขคนงาน')}<input type="number" inputmode="numeric" id="ln" autocomplete="username"></label>
   <label class="f">קוד${th('รหัส')}<input type="password" inputmode="numeric" id="lc" autocomplete="current-password"></label>
   ${err?`<p class="err">מספר או קוד לא נכונים${th('หมายเลขหรือรหัสไม่ถูกต้อง')}</p>`:''}
-  <button class="big" onclick="doLogin()">כניסה${th('เข้าใช้งาน')}</button></main>`);
+  <button class="big" onclick="doLogin()">כניסה${th('เข้าใช้งาน')}</button>
+  <p style="margin-top:22px"><button class="link" onclick="mgrLogin()">כניסת מנהל</button></p></main>`);
 }
-async function doLogin(){
-  try{const r=await call('login',v('ln'),v('lc'));if(!r.ok)return login(1);TOKEN=r.token;ME=r.user;const s=st();if(s)s.setItem('dirTok',TOKEN);go(ME.mgr?'dash':'home')}catch(e){fail(e)}
+function mgrLogin(err){
+  app(`<div class="hero"><img src="../farm.webp" alt=""><h1>גבעות עולם</h1><p>הדיר · כניסת מנהל</p></div><main>
+  <h2>כניסת מנהל</h2>
+  <label class="f">קוד מנהל<input type="password" inputmode="numeric" id="lc" autocomplete="current-password"></label><input type="hidden" id="ln" value="">
+  ${err?'<p class="err">הקוד לא נכון</p>':''}
+  <button class="big" onclick="doLogin(1)">כניסה</button>
+  <p style="margin-top:22px"><button class="link" onclick="login()">כניסת עובד</button></p></main>`);
+  setTimeout(()=>$('lc').focus(),0);
+}
+async function doLogin(m){
+  try{const r=await call('login',v('ln'),v('lc'));if(!r.ok)return m?mgrLogin(1):login(1);TOKEN=r.token;ME=r.user;const s=st();if(s)s.setItem('dirTok',TOKEN);go(ME.mgr?'dash':'home')}catch(e){fail(e)}
 }
 function out(){if(TOKEN)fetch(API,{method:'POST',body:JSON.stringify({f:'logout',t:TOKEN,a:[]}),credentials:'omit'}).catch(()=>{});TOKEN=null;ME=null;const s=st();if(s)s.removeItem('dirTok');login()}
 const TABS_W=[['home','🏠','בית','หน้าแรก'],['report','📝','דיווח','รายงาน'],['photo','📷','תמונה','รูปภาพ'],['feed','🌾','האכלה','อาหาร']];
