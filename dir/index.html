@@ -43,6 +43,8 @@ label.f{display:block;font-weight:600;margin-top:14px}input[type=number],input[t
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#16301f;color:#fff;padding:12px 22px;border-radius:24px;z-index:20;font-weight:600;text-align:center;max-width:92%}.toast [lang=th]{color:#d7eadc;text-align:center}
 .kid{display:grid;grid-template-columns:1.1fr 1fr;gap:8px;align-items:center;margin-top:8px}.kid input{margin:0}
 .link{border:0;background:none;color:var(--main);text-decoration:underline;min-height:44px;padding:0;font-weight:600}
+.card{background:var(--pale);border-radius:14px;padding:14px;margin-top:12px}.card .big-n{font-size:40px;font-weight:800;line-height:1;color:var(--main)}.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.kv div{background:#fff;border-radius:10px;padding:8px 10px;font-size:14px;color:var(--soft);line-height:1.25}.kv div [lang=th]{font-size:11px}.kv b{display:block;font-size:19px;color:var(--ink)}.kv .wide{grid-column:1/-1}.kv .hot{background:var(--hit)}.kv .hot b{color:#1c1c00}
+.gl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.gl button{border:0;border-radius:10px;background:var(--pale);min-height:54px;padding:4px 2px;text-align:center;font-weight:800;font-size:17px;line-height:1.1}.gl button small{display:block;font-weight:400;font-size:11px;color:var(--soft)}.gl button.p{background:#dff3e2}.gl button.n{background:#fde8e6}.gl button.o{outline:2px dashed var(--bad)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style></head><body><div id="app"></div><div class="wait" id="wait" hidden></div>
 <script>
@@ -99,13 +101,13 @@ async function doLogin(m){
   try{const r=await call('login',v('ln'),v('lc'));if(!r.ok)return m?mgrLogin(1):login(1);TOKEN=r.token;ME=r.user;const s=st();if(s)s.setItem('dirTok',TOKEN);go(ME.mgr?'dash':'home')}catch(e){fail(e)}
 }
 function out(){if(TOKEN)fetch(API,{method:'POST',body:JSON.stringify({f:'logout',t:TOKEN,a:[]}),credentials:'omit'}).catch(()=>{});TOKEN=null;ME=null;const s=st();if(s)s.removeItem('dirTok');login()}
-const TABS_W=[['home','🏠','בית','หน้าแรก'],['report','📝','דיווח','รายงาน'],['photo','📷','תמונה','รูปภาพ'],['feed','🌾','האכלה','อาหาร']];
-const TABS_M=[['dash','📊','מצב','ภาพรวม'],['tasks','✅','משימות','งาน'],['recs','💡','המלצות','คำแนะนำ'],['report','📝','דיווח','รายงาน'],['photos','🖼️','תמונות','รูปภาพ'],['feed','🌾','האכלה','อาหาร']];
+const TABS_W=[['home','🏠','בית','หน้าแรก'],['search','🔎','חיפוש','ค้นหา'],['report','📝','דיווח','รายงาน'],['photo','📷','תמונה','รูปภาพ'],['feed','🌾','האכלה','อาหาร']];
+const TABS_M=[['dash','📊','מצב','ภาพรวม'],['tasks','✅','משימות','งาน'],['recs','💡','המלצות','คำแนะนำ'],['search','🔎','חיפוש','ค้นหา'],['report','📝','דיווח','รายงาน'],['feed','🌾','האכלה','อาหาร']];
 function frame(title,thT,body){
   const tabs=(ME.mgr?TABS_M:TABS_W).map(t=>`<button aria-pressed="${TAB===t[0]}" onclick="go('${t[0]}')"><i>${t[1]}</i>${t[2]}${th(t[3])}</button>`).join('');
   app(`<div class="top"><div><b>🐐 ${esc(ME.name)}</b><button onclick="out()">יציאה${th('ออก')}</button></div></div><header><h1>${title}</h1>${thT?`<p>${th(thT)}</p>`:''}</header><main>${body}</main><nav class="tabs"><div>${tabs}</div></nav>`);
 }
-function go(t){TAB=t;({home:vHome,report:vReport,photo:vPhoto,feed:vFeed,dash:vDash,tasks:vTasks,recs:vRecs,photos:vPhotos,reports:vReports}[t]||vHome)()}
+function go(t){TAB=t;({search:vSearch,home:vHome,report:vReport,photo:vPhoto,feed:vFeed,dash:vDash,tasks:vTasks,recs:vRecs,photos:vPhotos,reports:vReports}[t]||vHome)()}
 
 // ---------- בית עובד ----------
 async function vHome(){try{D.home=await call('getHome');drawHome()}catch(e){fail(e)}}
@@ -244,6 +246,51 @@ async function recNo(id){try{drawRecs(await call('dismissRec',id))}catch(e){fail
 async function vPhotos(){try{const l=await call('getPhotos');
   frame('תמונות מהעובדים','รูปภาพ',`<button class="big alt" onclick="go('photo')">📷 צילום תמונה</button>`+(l.length?'<div class="photos" style="margin-top:12px">'+l.map(p=>`<button class="pc ${p.seen?'':'new'}" onclick="zoom('${p.file}')"><img src="data:image/jpeg;base64,${p.thumb}" alt=""><div>${p.goats?'🐐 '+esc(p.goats)+'<br>':''}${esc(p.noteHe||p.note)}<div style="color:var(--soft);font-size:13px">${dmy(p.ts)} · ${esc(p.by)}</div></div></button>`).join('')+'</div>':`<div class="note"><p>אין תמונות עדיין</p></div>`))}catch(e){fail(e)}}
 async function zoom(f){const z=document.createElement('div');z.id='zoom';z.innerHTML='<div style="color:#fff">טוען...</div>';z.onclick=()=>z.remove();document.body.appendChild(z);try{z.innerHTML=`<img src="data:image/jpeg;base64,${await call('getPhoto',f)}" alt="">`}catch(e){z.remove();fail(e)}}
+
+
+// ---------- חיפוש עז ----------
+const ETH={'המלטה':'คลอดลูก','בדיקת הריון':'ตรวจท้อง','הרבעה':'ผสมพันธุ์','ייבוש':'หยุดรีดนม','העברת קבוצה':'ย้ายกลุ่ม','מחלה':'ป่วย','טיפול':'รักษา','חיסון':'วัคซีน','הוצאה מהעדר':'นำออกจากฝูง','החלפת מספר אוזן':'เปลี่ยนเบอร์หู'};
+const RTH={'בהריון':'ท้อง','שלילי':'ไม่ท้อง'};
+function vSearch(){
+  const groups=['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'];
+  frame('חיפוש עז','ค้นหาแพะ',`<label class="f">מספר אוזן או מספר ממשלתי${th('เบอร์หู หรือ หมายเลขทะเบียนรัฐ')}<input type="number" inputmode="numeric" id="sq" onkeydown="if(event.key==='Enter')findGoat()"></label><button class="big" onclick="findGoat()">🔎 חיפוש${th('ค้นหา')}</button><div id="sres"></div>
+  <h2>עיזים לפי קבוצה${th('แพะแต่ละกลุ่ม')}</h2>`+groups.map(x=>`<button class="opt" onclick="showGroup('${x}')">${g(x)}<small>›</small></button>`).join('')+`<div id="gres"></div>`);
+  setTimeout(()=>$('sq').focus(),0);
+}
+const fd=s=>/^\d{4}-/.test(s||'')?dmy(s)+'/'+s.slice(2,4):(s||'–');
+async function findGoat(n){
+  n=n||v('sq');if(!n)return;if($('sq'))$('sq').value=n;$('sres').innerHTML='';
+  try{const o=await call('goatInfo',n);
+    if(!o){$('sres').innerHTML=`<div class="note bad"><p>לא נמצאה עז עם המספר ${esc(n)}${th('ไม่พบแพะหมายเลขนี้')}</p></div>`;return}
+    if(o.kid){const k=o.kid;$('sres').innerHTML=`<div class="card"><div class="big-n">${esc(k.n)}</div>גדי · ${esc(k.sex)}${th('ลูกแพะ')}<div class="kv"><div>נולד${th('เกิด')}<b>${fd(k.born)}</b></div><div>אמא${th('แม่')}<b>${esc(k.mother)}</b></div><div class="wide">מצב${th('สถานะ')}<b>${esc(k.status)}</b></div></div></div>`;return}
+    const preg=o.result==='בהריון',out=o.status!=='בעדר';
+    let h=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="big-n">${esc(o.ear||'—')}</div><span style="color:var(--soft)">מספר אוזן${th('เบอร์หู')}</span></div><div style="text-align:end"><b style="font-size:22px">${esc(o.gov||'—')}</b><br><span style="color:var(--soft);font-size:14px">ממשלתי${th('ทะเบียนรัฐ')}</span></div></div>`;
+    if(out)h+=`<div class="note bad"><p>⚠️ ${esc(o.status)}${th('ไม่อยู่ในฝูง / ต้องนำออก')}</p></div>`;
+    h+=`<div class="kv"><div class="wide">קבוצה${th('กลุ่ม')}<b>${g(o.group)}</b></div>
+      <div class="${preg?'hot':''}">מצב הריון${th('ท้องหรือไม่')}<b>${esc(o.result||'לא נבדקה')}${o.result?th(RTH[o.result]||''):th('ยังไม่ตรวจ')}</b></div>
+      <div>ימי הריון היום${th('อายุครรภ์วันนี้ (วัน)')}<b>${o.pDaysNow||'–'}</b></div>
+      <div class="${o.toKid!=null&&o.toKid<=14&&o.toKid>=0?'hot':''}">המלטה צפויה${th('คาดว่าจะคลอด')}<b>${fd(o.expKid)}</b>${o.toKid!=null?`<span>${o.toKid>=0?'בעוד '+o.toKid+' ימים':'עברו '+(-o.toKid)+' ימים'}</span>`:''}</div>
+      <div class="${o.toDry!=null&&o.toDry<=7?'hot':''}">ייבוש צפוי${th('คาดว่าจะหยุดรีดนม')}<b>${fd(o.dry)}</b>${o.toDry!=null?`<span>${o.toDry>=0?'בעוד '+o.toDry+' ימים':'עברו '+(-o.toDry)+' ימים'}</span>`:''}</div>
+      <div>בדיקת הריון אחרונה${th('ตรวจท้องล่าสุด')}<b>${fd(o.checkDate)}</b></div>
+      <div>הרבעה אחרונה${th('ผสมพันธุ์ล่าสุด')}<b>${fd(o.lastBreed)}</b></div>
+      <div>המלטה אחרונה${th('คลอดล่าสุด')}<b>${fd(o.lastKid)}</b></div>
+      <div>תחלובה${th('ครั้งที่ให้นม')}<b>${esc(o.lact||'–')}</b></div>
+      <div>גיל${th('อายุ (เดือน)')}<b>${o.ageM!=null?o.ageM+' חודשים':'–'}</b></div>
+      <div>זן${th('สายพันธุ์')}<b>${esc(o.breed||'–')}</b></div>
+      ${o.kids&&o.kids.length?`<div class="wide">גדיים בחווה${th('ลูกแพะในฟาร์ม')}<b>${esc(o.kids.join(', '))}</b></div>`:''}
+      ${o.notes?`<div class="wide">הערות${th('หมายเหตุ')}<b style="font-size:16px">${esc(o.notes)}</b></div>`:''}</div></div>`;
+    if(o.events&&o.events.length)h+=`<h2>מה קרה לאחרונה${th('เหตุการณ์ล่าสุด')}</h2><ul class="lst">`+o.events.map(e=>`<li><span class="d">${fd(e.d)}</span><b>${esc(e.type)}${th(ETH[e.type]||'')}</b><span class="sub">${esc(e.det)}${e.days?' · '+esc(e.days)+' ימים':''}${e.kids?' · '+esc(e.kids):''}</span></li>`).join('')+'</ul>';
+    $('sres').innerHTML=h;$('sres').scrollIntoView({behavior:'smooth'});
+  }catch(e){fail(e)}
+}
+async function showGroup(x){
+  $('gres').innerHTML='';
+  try{const l=await call('groupList',x);const p=l.filter(o=>o.result==='בהריון').length,n=l.filter(o=>o.result==='שלילי').length;
+    $('gres').innerHTML=`<div class="card"><b style="font-size:20px">${g(x)}</b><p style="margin:4px 0">${l.length} עיזים · ${l.length} ตัว</p><div class="key" style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px"><span>🟩 בהריון ${p} · ท้อง</span><span>🟥 לא בהריון ${n} · ไม่ท้อง</span><span>⬜ לא נבדקה · ยังไม่ตรวจ</span></div><div class="gl">`+
+    l.map(o=>`<button class="${o.result==='בהריון'?'p':o.result==='שלילי'?'n':''} ${o.out?'o':''}" onclick="findGoat('${esc(o.ear||o.gov)}')">${esc(o.ear||'—')}<small>${esc(o.gov)}</small></button>`).join('')+`</div><p style="font-size:13px;color:var(--soft)">לוחצים על עז כדי לראות את הפרטים שלה · กดที่แพะเพื่อดูรายละเอียด</p></div>`;
+    $('gres').scrollIntoView({behavior:'smooth'});
+  }catch(e){fail(e)}
+}
 
 // ---------- התחלה ----------
 (async()=>{
