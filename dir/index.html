@@ -203,7 +203,7 @@ async function vFeed(){try{const f=await call('getFeeding');
 async function vDash(){try{D.dash=await call('getDash');drawDash()}catch(e){fail(e)}}
 function drawDash(){
   const d=D.dash,c=d.counts,dd=d.daily.filter(i=>i.done).length;
-  let h=`<h2>העדר היום <small>${d.total} עיזים</small></h2><div class="stats">`+['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'].map(x=>`<div class="stat"><b>${c[x]||0}</b>${esc(GRS[x]||x)}</div>`).join('')+`<div class="stat"><b>${d.kidsFarm}</b>גדיים בחווה</div></div>`;
+  let h=`<div style="display:flex;gap:8px;margin-top:14px"><input type="number" inputmode="numeric" id="dq" placeholder="🔎 חיפוש עז – אוזן או ממשלתי" style="margin:0;flex:1" onkeydown="if(event.key==='Enter')dashFind()"><button class="big sm" onclick="dashFind()">חפש</button></div><h2>העדר היום <small>${d.total} עיזים</small></h2><div class="stats">`+['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'].map(x=>`<button class="stat" onclick="go('search');setTimeout(()=>showGroup('${x}'),0)"><b>${c[x]||0}</b>${esc(GRS[x]||x)}</button>`).join('')+`<div class="stat"><b>${d.kidsFarm}</b>גדיים בחווה</div></div>`;
   h+=`<h2>מה מחכה לך</h2><div class="stats">
   <button class="stat ${d.newRecs?'hot':''}" onclick="go('recs')"><b>${d.newRecs}</b>המלצות</button>
   <button class="stat ${d.tasksOpen?'amb':''}" onclick="go('tasks')"><b>${d.tasksOpen}</b>משימות פתוחות</button>
@@ -214,6 +214,7 @@ function drawDash(){
   h+=`<h2>📝 דיווחים אחרונים</h2>`+repList(d.reports.slice(0,8))+`<button class="big alt" onclick="go('reports')">כל הדיווחים</button>`;
   frame('מצב הדיר',dmy(d.today),h);
 }
+function dashFind(){const n=v('dq');go('search');if(n)setTimeout(()=>findGoat(n),0)}
 function repLine(r){const x=r.type==='המלטה'?`${r.d1} · ${r.d2} גדיים${r.d3&&r.d3!=='0'?' ('+r.d3+' מתים)':''}${r.kids?' · '+r.kids:''}`:[r.d1,r.d2,r.d3].filter(String).join(' · ');return esc(x+(r.note?' · '+r.note:'')+(r.noteHe?' ('+r.noteHe+')':''))}
 function repList(l){if(!l.length)return `<div class="note"><p>אין דיווחים</p></div>`;return `<ul class="lst">`+l.map(r=>`<li style="display:block"><span class="tag ${r.status==='חדש'?'':'ok'}" style="float:inline-end">${r.status==='חדש'?'ייקלט הלילה':'נקלט'}</span><b>${esc(r.type)}</b> · 🐐 ${esc(r.goats)}<div style="color:var(--soft);font-size:15px">${repLine(r)}</div><div style="color:var(--soft);font-size:13px">${dmy(r.date)} · ${esc(r.by)}${r.status!=='חדש'&&r.status.startsWith('בעיה')?' · ⚠️ '+esc(r.status):''}</div></li>`).join('')+'</ul>'}
 async function vReports(){try{const l=await call('getReports',7);frame('דיווחים','7 ימים אחרונים',repList(l))}catch(e){fail(e)}}
