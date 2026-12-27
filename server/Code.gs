@@ -126,7 +126,7 @@ function managerSend(code, q) {
     if (!(sp.l > 0 && sp.tank > 0)) throw new Error('חסר נפח תרסיס או נפח מיכל.');
     var area = list.reduce(function (t, p) { return t + (herb ? P[p].strip : P[p].dunam); }, 0), c = calc(it[0].m, it[0].dose, area, sp);
     var id = all.reduce(function (t, o) { return Math.max(t, o.id); }, 0) + 1;
-    var rec = {'מספר': id, 'נשלח': now(), 'תאריך לריסוס': date, 'חלקות': list.join(', '), 'דונם מרוסס': Math.round(area * 10) / 10,
+    var rec = {'מספר': id, 'נשלח': now(), 'תאריך לריסוס': date, 'חלקות': 'חלקות ' + list.join(', '), 'דונם מרוסס': Math.round(area * 10) / 10,
       'מהירות': speed, 'מים (ליטר)': c.water, 'מיכלים מלאים': c.full, 'נפח מיכל': c.tank, 'מים במיכל אחרון': c.rest, 'אישורים חריגים': notes.join(', '), 'מצב': 'פתוח', 'בוצע': ''};
     it.forEach(function (x, i) { var k = i ? ' 2' : '', z = calc(x.m, x.dose, area, sp);
       rec['חומר' + k] = x.m.name; rec['מינון' + k] = x.dose; rec['יחידה' + k] = x.m.unit; rec['כמות חומר' + k] = z.total; rec['במיכל מלא' + k] = z.fullAmt; rec['במיכל אחרון' + k] = z.restAmt; });
@@ -336,7 +336,7 @@ function apiSprayClose(u, q) { // the manager closes an order that stopped in th
     var did = o.plots.filter(function (p) { return o.pd[p]; }), left = o.plots.filter(function (p) { return !o.pd[p]; });
     if (!did.length) throw new Error('עוד לא דווחה חלקה שבוצעה. אפשר לבטל את הריסוס.');
     var h = tab('הוראות').getDataRange().getValues()[0], old = tab('הוראות').getRange(o.row, h.indexOf('אישורים חריגים') + 1, 1, 1).getValues()[0][0];
-    fill(o.row, {'חלקות': did.join(', '), 'אישורים חריגים': [old, 'נסגר באמצע, לא רוססו חלקות ' + left.join(', ')].filter(String).join(', '), 'מצב': 'בוצע', 'בוצע': now()});
+    fill(o.row, {'חלקות': 'חלקות ' + did.join(', '), 'אישורים חריגים': [old, 'נסגר באמצע, לא רוססו חלקות ' + left.join(', ')].filter(String).join(', '), 'מצב': 'בוצע', 'בוצע': now()});
   });
 }
 // ---- the double check of a spray: the manager's photo of each product, the worker's photo of what was taken, water in the tank, and only then approval to mix
