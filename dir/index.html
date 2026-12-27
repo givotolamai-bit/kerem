@@ -134,8 +134,8 @@ async function tick(id,on){
 async function doTask(id,b){b.disabled=true;try{D.home=await call('completeTask',id,v('tn_'+id));toast('נשלח ✓','ส่งแล้ว ✓');drawHome()}catch(e){b.disabled=false;fail(e)}}
 
 // ---------- דיווח ----------
-const RT=[['kidding','🍼 המלטה','คลอดลูก'],['death','✝️ תמותה','แพะตาย'],['sick','🤒 מחלה','แพะป่วย'],['treat','💉 טיפול / תרופה','รักษา / ให้ยา']];
-const RT_M=[['dry','🥛 ייבוש','หยุดรีดนม'],['breed','🐏 הרבעה','ผสมพันธุ์'],['move','↔️ העברת קבוצה','ย้ายกลุ่ม'],['sale','🚚 מכירה / הוצאה','ขาย / นำออก'],['ear','🏷️ מספר אוזן חדש','เบอร์หูใหม่']];
+const RT=[['kidding','🍼 המלטה','คลอดลูก'],['death','✝️ תמותה','แพะตาย'],['sick','🤒 מחלה','แพะป่วย'],['treat','💉 טיפול / תרופה','รักษา / ให้ยา'],['move','↔️ העברת קבוצה','ย้ายกลุ่ม']];
+const RT_M=[['dry','🥛 ייבוש','หยุดรีดนม'],['breed','🐏 הרבעה','ผสมพันธุ์'],['sale','🚚 מכירה / הוצאה','ขาย / นำออก'],['ear','🏷️ מספר אוזן חדש','เบอร์หูใหม่']];
 function vReport(){
   const list=ME.mgr?RT.concat(RT_M):RT;
   frame('דיווח','รายงาน',`<h2>מה קרה?${th('เกิดอะไรขึ้น?')}</h2>`+list.map(x=>`<button class="opt" onclick="rForm('${x[0]}')">${x[1]}${th(x[2])}<small>›</small></button>`).join(''));
@@ -146,7 +146,7 @@ function live(id){clearTimeout(lt[id]);const val=$(id).value;if(!val.trim()){$(i
   lt[id]=setTimeout(async()=>{try{const r=await call('checkGoats',val);if($(id).value!==val)return;
     $(id+'_c').innerHTML=r.map(c=>`<span class="${!c.found?'bad':!c.active?'warn':''}">${esc(c.n)} · ${!c.found?'לא בספר העדר ไม่พบ':!c.active?esc(c.status):esc(GRS[c.group]||c.group)+(c.ear!==c.n?' ('+esc(c.ear)+')':'')}</span>`).join('')}catch(e){}},500)}
 let RTYPE='',kidN=0;
-function rForm(t){
+function rForm(t,pre){
   RTYPE=t;kidN=0;const n=RT.concat(RT_M).find(x=>x[0]===t);
   let h=`<label class="f">תאריך${th('วันที่')}<input type="date" id="rdate" value="${today()}" max="${today()}"></label>`;
   if(t==='kidding'){
@@ -159,11 +159,11 @@ function rForm(t){
   else if(t==='treat'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">תרופה ומינון${th('ยาและขนาดยา')}<input type="text" id="r1"></label><label class="f">סיבה${th('สาเหตุ')}<input type="text" id="r2"></label>`}
   else if(t==='dry'){h+=goatF('rg','מספרי עיזים לייבוש','หมายเลขแพะ',1)}
   else if(t==='breed'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">מספר תיש${th('หมายเลขพ่อพันธุ์')}<input type="text" id="r1"></label>`}
-  else if(t==='move'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">לאיזו קבוצה?${th('ย้ายไปกลุ่มไหน?')}</label>`+seg('rtarget',['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'].map(x=>[x,g(x)]).concat([['מכלאת הוצאה','מכלאת הוצאה'+th('คอกนำออก')]]),'')}
+  else if(t==='move'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">לאיזו קבוצה?${th('ย้ายไปกลุ่มไหน?')}</label>`+seg('rtarget',['חולבות','קולוסטרום','יבשות אחרי הרבעה','צפירות','גדיות'].map(x=>[x,g(x)]).concat([['מכלאת הוצאה','מכלאת הוצאה'+th('คอกนำออก')]]),'')+`<label class="f">למה מעבירים? ${ME.mgr?'(לא חובה)':'(חובה)'}${th(ME.mgr?'ทำไมถึงย้าย?':'ทำไมถึงย้าย? (ต้องกรอก)')}<input type="text" id="rreason" placeholder="למשל: נכנסה לייבוש, חזרה לחליבה / เช่น หยุดรีดนม"></label>`+(ME.mgr?'':`<p style="font-size:14px;color:var(--soft);margin:4px 0 0">אם זו משימה מהמנהלת – מסמנים "ביצעתי" במשימה, ולא צריך לדווח כאן.${th('ถ้าเป็นงานจากหัวหน้า ให้กด "ทำเสร็จแล้ว" ในงานนั้น ไม่ต้องรายงานที่นี่')}</p>`)}
   else if(t==='sale'){h+=goatF('rg','מספרי עיזים','หมายเลขแพะ',1)+`<label class="f">לאן?${th('ไปที่ไหน?')}</label>`+seg('rwhere',[['נמכרה','נמכרה'+th('ขาย')],['לשחיטה','לשחיטה'+th('ส่งเชือด')],['אחר','אחר'+th('อื่นๆ')]],'נמכרה','three')}
   else if(t==='ear'){h+=goatF('rg','מספר ממשלתי','หมายเลขทะเบียนรัฐ')+`<label class="f">מספר אוזן חדש${th('เบอร์หูใหม่')}<input type="number" inputmode="numeric" id="r1"></label>`}
   h+=`<label class="f">הערות (לא חובה)${th('หมายเหตุ (ไม่บังคับ)')}<textarea id="rnote"></textarea></label><div id="rw"></div><button class="big" id="rs" onclick="send(false)">שליחה${th('ส่ง')}</button><button class="big alt" onclick="go('report')">ביטול${th('ยกเลิก')}</button>`;
-  frame(n[1],n[2],h);if(t==='kidding')addKid();
+  frame(n[1],n[2],h);if(t==='kidding')addKid();if(pre){$('rg').value=pre;live('rg')}
 }
 function addKid(){kidN++;const d=document.createElement('div');d.className='kid';d.innerHTML=`<input type="number" inputmode="numeric" placeholder="מספר גדי / เบอร์" id="k${kidN}">`+seg('ks'+kidN,[['f','נקבה'+th('ตัวเมีย')],['m','זכר'+th('ตัวผู้')]],'f');$('kids').appendChild(d)}
 async function send(force){
@@ -173,11 +173,12 @@ async function send(force){
   else if(t==='death'||t==='breed'||t==='ear')r.d1=v('r1');
   else if(t==='sick'){r.d1=sv('rsym')||'חולה';r.d2=sv('rtr');r.d3=v('r3')}
   else if(t==='treat'){r.d1=v('r1');r.d2=v('r2')}
-  else if(t==='move'){r.d1=sv('rtarget');if(!r.d1)return toast('בחרי קבוצה','เลือกกลุ่ม')}
+  else if(t==='move'){r.d1=sv('rtarget');r.reason=v('rreason');if(!r.d1)return toast('בוחרים קבוצה','เลือกกลุ่ม');if(!ME.mgr&&!r.reason){$('rreason').focus();return toast('חובה לכתוב למה מעבירים','ต้องเขียนเหตุผลที่ย้าย')}}
   else if(t==='sale')r.d1=sv('rwhere');
   const b=$('rs');b.disabled=true;
   try{const res=await call('submitReport',r);b.disabled=false;
     if(res.ok){toast('נשלח ✓','ส่งแล้ว ✓');return go(ME.mgr?'report':'home')}
+    if(res.msg==='reason')return toast('חובה לכתוב למה מעבירים','ต้องเขียนเหตุผลที่ย้าย');
     let w='';if(res.unknown&&res.unknown.length)w+=`<p>❗ לא בספר העדר: <b>${esc(res.unknown.join(', '))}</b>${th('ไม่พบในทะเบียนแพะ')}</p>`;
     if(res.inactive&&res.inactive.length)w+=`<p>❗ כבר לא בעדר: <b>${esc(res.inactive.join(', '))}</b>${th('ไม่อยู่ในฝูงแล้ว')}</p>`;
     if(res.dup&&res.dup.length)w+=`<p>❗ מספר גדי כבר קיים: <b>${esc(res.dup.join(', '))}</b>${th('เบอร์ลูกแพะนี้มีอยู่แล้ว')}</p>`;
@@ -279,6 +280,7 @@ async function findGoat(n){
       <div>זן${th('สายพันธุ์')}<b>${esc(o.breed||'–')}</b></div>
       ${o.kids&&o.kids.length?`<div class="wide">גדיים בחווה${th('ลูกแพะในฟาร์ม')}<b>${esc(o.kids.join(', '))}</b></div>`:''}
       ${o.notes?`<div class="wide">הערות${th('หมายเหตุ')}<b style="font-size:16px">${esc(o.notes)}</b></div>`:''}</div></div>`;
+    if(!out)h+=`<div class="two" style="margin-top:10px"><button class="opt" onclick="TAB='report';rForm('move','${esc(o.ear||o.gov)}')">↔️ העברת קבוצה${th('ย้ายกลุ่ม')}</button><button class="opt" onclick="TAB='report';rForm('sick','${esc(o.ear||o.gov)}')">🤒 מחלה${th('แพะป่วย')}</button></div>`;
     if(o.events&&o.events.length)h+=`<h2>מה קרה לאחרונה${th('เหตุการณ์ล่าสุด')}</h2><ul class="lst">`+o.events.map(e=>`<li><span class="d">${fd(e.d)}</span><b>${esc(e.type)}${th(ETH[e.type]||'')}</b><span class="sub">${esc(e.det)}${e.days?' · '+esc(e.days)+' ימים':''}${e.kids?' · '+esc(e.kids):''}</span></li>`).join('')+'</ul>';
     $('sres').innerHTML=h;$('sres').scrollIntoView({behavior:'smooth'});
   }catch(e){fail(e)}
