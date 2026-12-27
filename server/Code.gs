@@ -199,7 +199,7 @@ function sign(x) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha
 function token(id) { return id + '.' + sign(id === 'm' ? 'm|' + rules().code : id); } // a new manager code signs the managers out
 function people() {
   return rows('עובדים').filter(function (r) { return +r['מספר']; }).map(function (r) {
-    return {row: r.row, n: +r['מספר'], he: String(r['שם'] || ''), th: String(r['שם בתאילנדית'] || ''), role: ROLE[r['תפקיד']] || 'w', on: r['פעיל'] !== 'לא'}; });
+    return {row: r.row, n: +r['מספר'], he: String(r['שם'] || ''), th: String(r['שם בתאילנדית'] || ''), role: ROLE[r['תפקיד']] || 'w', tel: String(r['טלפון'] || ''), on: r['פעיל'] !== 'לא'}; });
 }
 function apiLogin(q) {
   if (q.code !== undefined) { check(q.code); return {t: token('m'), role: 'm'}; }
@@ -405,6 +405,13 @@ function apiSprayCancel(u, q) { // also takes back one that was reported done by
     set('הוראות', o.row, 'מצב', 'בוטל'); });
 }
 var word = function (s, n) { return String(s || '').replace(/[\r\n\t]/g, ' ').trim().replace(/^[=+@-]+/, '').slice(0, n); };
+function phone(s) { // kept as WhatsApp needs it, with the country code: 972501234567
+  var d = String(s || '').replace(/\D/g, ''); if (!d) return '';
+  d = d.replace(/^00/, ''); if (/^0/.test(d)) d = '972' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '972' + d;
+  d = d.replace(/^9720/, '972');
+  if (!/^\d{10,15}$/.test(d) || /^972/.test(d) && !/^9725\d{8}$/.test(d)) throw new Error('מספר הטלפון לא תקין. כותבים למשל 0501234567.');
+  return d;
+}
 function apiWorker(u, q) { // add a worker, or change the one with this number
   need(u, 'm');
   locked(function () {
@@ -413,8 +420,9 @@ function apiWorker(u, q) { // add a worker, or change the one with this number
     if (!name) throw new Error('חסר שם.'); if (!role) throw new Error('חסר תפקיד.');
     var p = people().filter(function (x) { return x.n === n; })[0];
     if (q.isNew && p) throw new Error('המספר ' + n + ' כבר שייך ל' + (p.he || 'עובד אחר') + '.');
-    if (!p) put('עובדים', {'מספר': n, 'שם': name, 'שם בתאילנדית': word(q.th, 40), 'תפקיד': role, 'פעיל': 'כן'});
-    else { set('עובדים', p.row, 'שם', name); set('עובדים', p.row, 'שם בתאילנדית', word(q.th, 40)); set('עובדים', p.row, 'תפקיד', role); set('עובדים', p.row, 'פעיל', q.on === false ? 'לא' : 'כן'); }
+    var tel = q.tel === undefined ? null : phone(q.tel);
+    if (!p) put('עובדים', {'טלפון': tel || '', 'מספר': n, 'שם': name, 'שם בתאילנדית': word(q.th, 40), 'תפקיד': role, 'פעיל': 'כן'});
+    else { set('עובדים', p.row, 'שם', name); set('עובדים', p.row, 'שם בתאילנדית', word(q.th, 40)); set('עובדים', p.row, 'תפקיד', role); if (tel !== null) set('עובדים', p.row, 'טלפון', tel); set('עובדים', p.row, 'פעיל', q.on === false ? 'לא' : 'כן'); }
   });
 }
 function apiType(u, q) {
