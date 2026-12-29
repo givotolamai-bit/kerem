@@ -182,7 +182,7 @@ function doPost(e) {
   var out;
   try {
     var r = JSON.parse(e.postData.contents), F = {data: apiData, mark: apiMark, unmark: apiUnmark, sprayOut: apiSprayOut, sprayPlot: apiSprayPlot, sprayClose: apiSprayClose, spray: apiSpray, sprayCancel: apiSprayCancel,
-      sprayCheck: apiSprayCheck, sprayApprove: apiSprayApprove, photo: apiPhoto, work: apiWork, workEnd: apiWorkEnd, worker: apiWorker, type: apiType};
+      sprayCheck: apiSprayCheck, sprayApprove: apiSprayApprove, photo: apiPhoto, work: apiWork, workEnd: apiWorkEnd, worker: apiWorker, type: apiType, mach: apiMach, machPlot: apiMachPlot, machEnd: apiMachEnd};
     if (r.f === 'login') out = {ok: apiLogin(r.q || {})};
     else if (F.hasOwnProperty(r.f)) { var u = who(r.t); out = {ok: F[r.f](u, r.q || {}) || apiData(u)}; }
     else throw new Error('בקשה לא מוכרת.');
@@ -238,10 +238,10 @@ function set(name, row, key, v) { var s = tab(name); s.getRange(row, s.getDataRa
 function locked(f) { var L = LockService.getScriptLock(); L.waitLock(15000); try { return f(); } finally { SpreadsheetApp.flush(); L.releaseLock(); } }
 function bare(a) { return a.map(function (x) { delete x.row; return x; }); }
 function ago(n) { return Utilities.formatDate(new Date(Date.now() - n * 864e5), TZ, 'yyyy-MM-dd'); }
-function types() { return rows('סוגי עבודה').filter(function (r) { return r['עבודה']; }).map(function (r) { return {he: String(r['עבודה']), th: String(r['בתאילנדית'] || ''), on: r['פעיל'] !== 'לא'}; }); }
+function types() { return rows('סוגי עבודה').filter(function (r) { return r['עבודה']; }).map(function (r) { return {he: String(r['עבודה']), th: String(r['בתאילנדית'] || ''), kind: r['סוג'] === 'מיכון' ? 'm' : 'w', on: r['פעיל'] !== 'לא'}; }); }
 function apiData(u) {
   var o = {role: u.role, n: u.n, he: u.he || '', th: u.th || '', today: now('yyyy-MM-dd')};
-  if (u.role === 't') { var w = workerData(); o.mats = w.mats; o.orders = w.orders; return o; }
+  if (u.role === 't') { var w = workerData(); o.mats = w.mats; o.orders = w.orders; o.mach = bare(machines().filter(function (x) { return x.state === 'פתוח'; })); o.types = types().filter(function (t) { return t.kind === 'm'; }); return o; }
   var W = works(), K = marks(), T = types();
   if (u.role === 'w') {
     o.works = W.filter(function (x) { return x.state === 'פתוח' && (!x.who.length || x.who.indexOf(u.n) >= 0); });
@@ -252,6 +252,7 @@ function apiData(u) {
   o.rules = r; o.spr = sprayer(); o.mats = materials(); o.plots = plots(); o.orders = orders().slice(-300); o.all = {};
   rows('חומרים').forEach(function (x) { if (x['חומר']) o.all[x['חומר']] = {en: x['שם באנגלית'] || '', type: x['סוג'], back: x['כניסה חוזרת לכרם'], state: x['מצב']}; });
   o.works = bare(W.filter(function (x) { return x.state !== 'בוטל' && (x.state === 'פתוח' || x.date >= from); }));
+  o.mach = bare(machines().filter(function (x) { return x.state !== 'בוטל' && (x.state === 'פתוח' || x.date >= from); }));
   o.marks = bare(K.filter(function (k) { return k.d >= from; })); o.types = T; o.people = bare(people()); return o;
 }
 function apiMark(u, q) {
@@ -295,12 +296,52 @@ function apiWork(u, q) {
   locked(function () {
     var P = plots(), list = (q.plots || []).map(Number).filter(function (c, i, a) { return P[c] && a.indexOf(c) === i; }), on = people().filter(function (p) { return p.on && p.role === 'w'; }).map(function (p) { return p.n; });
     if (!list.length) throw new Error('לא נבחרו חלקות.');
-    if (!types().some(function (t) { return t.he === q.job && t.on; })) throw new Error('העבודה לא נמצאת ברשימה.');
+    if (!types().some(function (t) { return t.he === q.job && t.on && t.kind === 'w'; })) throw new Error('העבודה לא נמצאת ברשימה.');
     if (!/^\d{4}-\d\d-\d\d$/.test(q.date) || q.date < now('yyyy-MM-dd')) throw new Error('התאריך לא תקין.');
     var ppl = (q.who || []).map(Number); if (ppl.some(function (n) { return on.indexOf(n) < 0; })) throw new Error('העובד לא נמצא ברשימה.');
     if (works().some(function (w) { return w.state === 'פתוח' && w.job === q.job && w.plots.some(function (c) { return list.indexOf(c) >= 0; }); })) throw new Error('העבודה הזאת כבר פתוחה באחת החלקות.');
     put('עבודות', {'מספר': works().reduce(function (t, w) { return Math.max(t, w.id); }, 0) + 1, 'נשלח': now(), 'תאריך': q.date, 'עבודה': q.job, 'חלקות': 'חלקות ' + list.join(', '),
       'עובדים': ppl.length ? 'עובדים ' + ppl.join(', ') : 'כולם', 'מצב': 'פתוח'});
+  });
+}
+// ---- machine work of the tractor driver (pre-pruning, mulching, topping): reported plot by plot, and the last plot closes the job
+function machines() {
+  return rows('מיכון').filter(function (r) { return +r['מספר']; }).map(function (r) {
+    return {row: r.row, id: +r['מספר'], date: iso(r['תאריך']), job: String(r['עבודה']), plots: codes(r['חלקות']), state: r['מצב'], by: String(r['מי ביצע'] || ''), pd: plotTimes(r['חלקות שבוצעו']), done: iso(r['הסתיים']).slice(0, 10), note: String(r['הערות'] || '')}; });
+}
+function setAll(name, row, rec) { for (var k in rec) set(name, row, k, rec[k]); }
+function apiMach(u, q) {
+  need(u, 'm');
+  locked(function () {
+    var P = plots(), list = (q.plots || []).map(Number).filter(function (c, i, a) { return P[c] && a.indexOf(c) === i; }), M = machines();
+    if (!list.length) throw new Error('לא נבחרו חלקות.');
+    if (!types().some(function (t) { return t.he === q.job && t.on && t.kind === 'm'; })) throw new Error('העבודה לא נמצאת ברשימה.');
+    if (!/^\d{4}-\d\d-\d\d$/.test(q.date) || q.date < now('yyyy-MM-dd')) throw new Error('התאריך לא תקין.');
+    var twice = list.filter(function (c) { return M.some(function (m) { return m.state === 'פתוח' && m.job === q.job && m.plots.indexOf(c) >= 0 && !m.pd[c]; }); });
+    if (twice.length) throw new Error('העבודה הזאת כבר פתוחה בחלקה ' + twice.join(', ') + '.');
+    put('מיכון', {'מספר': M.reduce(function (t, m) { return Math.max(t, m.id); }, 0) + 1, 'נשלח': now(), 'תאריך': q.date, 'עבודה': q.job, 'חלקות': 'חלקות ' + list.join(', '), 'מצב': 'פתוח'});
+  });
+}
+function apiMachPlot(u, q) { // on: true = this plot is finished, false = reported by mistake
+  need(u, 't');
+  locked(function () {
+    var o = machines().filter(function (x) { return x.id === +q.id; })[0], c = +q.c;
+    if (!o || o.state !== 'פתוח') return;
+    if (o.plots.indexOf(c) < 0) throw new Error('החלקה הזאת לא בהוראה.');
+    if (q.on) o.pd[c] = o.pd[c] || stamp(q.at); else delete o.pd[c];
+    var rec = {'חלקות שבוצעו': o.plots.filter(function (p) { return o.pd[p]; }).map(function (p) { return p + '=' + o.pd[p]; }).join(';'), 'מי ביצע': u.n + (u.he ? ' ' + u.he : '')};
+    if (o.plots.every(function (p) { return o.pd[p]; })) { rec['מצב'] = 'בוצע'; rec['הסתיים'] = stamp(q.at); }
+    setAll('מיכון', o.row, rec);
+  });
+}
+function apiMachEnd(u, q) { // nothing reported yet, or a finished job that did not really happen: cancelled. Stopped in the middle: closed with the finished plots only
+  need(u, 'm');
+  locked(function () {
+    var o = machines().filter(function (x) { return x.id === +q.id; })[0]; if (!o || o.state === 'בוטל') return;
+    var did = o.plots.filter(function (p) { return o.pd[p]; }), left = o.plots.filter(function (p) { return !o.pd[p]; });
+    if (q.state === 'בוצע') { if (o.state !== 'פתוח') return; if (!did.length) throw new Error('עוד לא דווחה חלקה שבוצעה. אפשר לבטל את העבודה.');
+      setAll('מיכון', o.row, {'חלקות': 'חלקות ' + did.join(', '), 'מצב': 'בוצע', 'הסתיים': now(), 'הערות': 'נסגר באמצע, לא בוצעו חלקות ' + left.join(', ')}); }
+    else if (q.state === 'בוטל') { if (o.state === 'פתוח' && did.length) throw new Error('כבר דווחו חלקות. סוגרים את העבודה, לא מבטלים.'); setAll('מיכון', o.row, {'מצב': 'בוטל', 'הסתיים': now()}); }
   });
 }
 function apiWorkEnd(u, q) { // state: 'בוצע' closes it as it is, 'בוטל' cancels it
@@ -431,7 +472,7 @@ function apiType(u, q) {
     var name = word(q.he, 40), th = word(q.th, 60), r = rows('סוגי עבודה').filter(function (x) { return String(x['עבודה']).trim() === name; })[0];
     if (!name) throw new Error('חסר שם לעבודה.');
     if (q.isNew && r) throw new Error('העבודה הזאת כבר ברשימה.');
-    if (!r) put('סוגי עבודה', {'עבודה': name, 'בתאילנדית': th, 'פעיל': 'כן'});
+    if (!r) put('סוגי עבודה', {'עבודה': name, 'בתאילנדית': th, 'פעיל': 'כן', 'סוג': q.kind === 'm' ? 'מיכון' : 'כרם'});
     else { set('סוגי עבודה', r.row, 'בתאילנדית', th); set('סוגי עבודה', r.row, 'פעיל', q.on === false ? 'לא' : 'כן'); }
   });
 }
