@@ -230,7 +230,7 @@ function works() {
 }
 function marks() {
   return rows('שורות שבוצעו').filter(function (r) { return r['מזהה'] && r['מצב'] !== 'בוטל'; }).map(function (r) {
-    return {row: r.row, id: String(r['מזהה']), k: +r['מספר עבודה'], job: String(r['עבודה']), c: +r['חלקה'], r: unspan(r['שורות']), w: +r['עובד'], d: iso(r['תאריך'])}; });
+    return {row: r.row, id: String(r['מזהה']), k: +r['מספר עבודה'], job: String(r['עבודה']), c: +r['חלקה'], r: unspan(r['שורות']), w: +r['עובד'], d: iso(r['תאריך']), h: r['חצי'] === 'כן' ? 0.5 : 1}; }); // h: a row can be done in two halves, by two people or on two days
 }
 function lengths() { var o = {}; rows('אורכי שורות').forEach(function (r) { o[+r['קוד']] = {a: +r['דונם'], l: String(r['אורכים']).split(' ').map(Number)}; }); return o; }
 function put(name, rec) { var s = tab(name); s.appendRow(s.getDataRange().getValues()[0].map(function (k) { return k in rec ? rec[k] : ''; })); }
@@ -246,7 +246,7 @@ function apiData(u) {
   if (u.role === 'w') {
     o.works = W.filter(function (x) { return x.state === 'פתוח' && (!x.who.length || x.who.indexOf(u.n) >= 0); });
     var ids = o.works.map(function (x) { return x.id; });
-    o.marks = bare(K.filter(function (k) { return ids.indexOf(k.k) >= 0 || k.w === u.n && k.d === o.today; })); bare(o.works); o.types = T; return o;
+    o.marks = bare(K.filter(function (k) { return ids.indexOf(k.k) >= 0 || k.w === u.n && k.d === o.today; })); bare(o.works); o.types = T; o.names = {}; people().forEach(function (p) { if (p.role === 'w') o.names[p.n] = p.th || p.he; }); return o;
   }
   var r = rules(); delete r.code; var from = ago(400);
   o.rules = r; o.spr = sprayer(); o.mats = materials(); o.plots = plots(); o.orders = orders().slice(-300); o.all = {};
@@ -264,20 +264,26 @@ function apiMark(u, q) {
     if (rows('שורות שבוצעו').some(function (r) { return String(r['מזהה']) === id; })) return; // sent twice from a phone with weak reception
     if (!w || w.state === 'בוטל') throw new Error('העבודה בוטלה.');
     if (w.plots.indexOf(c) < 0 || w.who.length && w.who.indexOf(u.n) < 0) throw new Error('העבודה הזאת לא רשומה עליך.');
-    var L = lengths()[c], used = {}; all.forEach(function (k) { if (k.k === w.id && k.c === c) k.r.forEach(function (n) { used[n] = 1; }); });
-    (q.r || []).map(Number).filter(function (n, i, a) { return n >= 1 && n <= L.l.length && n % 1 === 0 && a.indexOf(n) === i; }).forEach(function (n) { (used[n] ? taken : free).push(n); });
+    var L = lengths()[c], used = {}, whole = [], half = []; all.forEach(function (k) { if (k.k === w.id && k.c === c) k.r.forEach(function (n) { used[n] = (used[n] || 0) + k.h; }); });
+    // q.h = 0.5: half a row was done. Otherwise the row is finished, and if somebody did a half before, only the other half is counted now
+    (q.r || []).map(Number).filter(function (n, i, a) { return n >= 1 && n <= L.l.length && n % 1 === 0 && a.indexOf(n) === i; }).forEach(function (n) {
+      if (used[n] >= 1 || used[n] && +q.h === 0.5) taken.push(n); else { free.push(n); (used[n] || +q.h === 0.5 ? half : whole).push(n); } });
     if (!free.length) return;
-    var sum = L.l.reduce(function (a, b) { return a + b; }, 0), m = free.reduce(function (t, n) { return t + L.l[n - 1]; }, 0), t = now('yyyy-MM-dd'), d = String(q.d || '');
+    var sum = L.l.reduce(function (a, b) { return a + b; }, 0), t = now('yyyy-MM-dd'), d = String(q.d || '');
     if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > t || d < ago(4)) d = t;
-    put('שורות שבוצעו', {'מזהה': id, 'נרשם': now(), 'תאריך': d, 'מספר עבודה': w.id, 'עבודה': w.job, 'חלקה': c, 'שורות': span(free), 'כמה שורות': free.length, 'עובד': u.n, 'שם': u.he,
-      'דונם': Math.round(m / sum * L.a * 100) / 100, 'מטר': Math.round(m), 'מצב': 'בוצע'});
-    free.forEach(function (n) { used[n] = 1; });
-    settle(w, all.concat([{k: w.id, c: c, r: free}]));
+    [[whole, 1, id], [half, 0.5, whole.length ? id + 'h' : id]].forEach(function (x) {
+      if (!x[0].length) return;
+      var m = x[0].reduce(function (s, n) { return s + L.l[n - 1]; }, 0) * x[1];
+      put('שורות שבוצעו', {'מזהה': x[2], 'נרשם': now(), 'תאריך': d, 'מספר עבודה': w.id, 'עבודה': w.job, 'חלקה': c, 'שורות': span(x[0]), 'כמה שורות': x[0].length * x[1], 'עובד': u.n, 'שם': u.he,
+        'דונם': Math.round(m / sum * L.a * 100) / 100, 'מטר': Math.round(m), 'מצב': 'בוצע', 'חצי': x[1] < 1 ? 'כן' : ''});
+      all.push({k: w.id, c: c, r: x[0], h: x[1]});
+    });
+    settle(w, all);
   });
   var o = apiData(u); o.free = free; o.taken = taken; return o;
 }
 function settle(w, all) { // a job closes when every row of its plots is done, and opens again when a row is taken back
-  var L = lengths(), full = w.plots.every(function (c) { return all.reduce(function (t, k) { return t + (k.k === w.id && k.c === c ? k.r.length : 0); }, 0) >= L[c].l.length; });
+  var L = lengths(), full = w.plots.every(function (c) { return all.reduce(function (t, k) { return t + (k.k === w.id && k.c === c ? k.r.length * k.h : 0); }, 0) >= L[c].l.length; });
   if (full && w.state === 'פתוח') { set('עבודות', w.row, 'מצב', 'בוצע'); set('עבודות', w.row, 'הסתיים', now()); }
   if (!full && w.state === 'בוצע') { set('עבודות', w.row, 'מצב', 'פתוח'); set('עבודות', w.row, 'הסתיים', ''); }
 }
@@ -286,9 +292,13 @@ function apiUnmark(u, q) {
     var all = marks(), k = all.filter(function (x) { return x.id === String(q.id); })[0];
     if (!k) return;
     if (u.role !== 'm' && (k.w !== u.n || k.d < ago(1))) throw new Error('רק המנהל יכול לבטל את הרישום הזה.');
-    set('שורות שבוצעו', k.row, 'מצב', 'בוטל');
+    var keep = q.n && k.r.length > 1 ? k.r.filter(function (n) { return n !== +q.n; }) : [];
+    if (keep.length) { // one row out of a list that was reported together
+      var L = lengths()[k.c], m = keep.reduce(function (s, n) { return s + L.l[n - 1]; }, 0) * k.h, sum = L.l.reduce(function (a, b) { return a + b; }, 0);
+      setAll('שורות שבוצעו', k.row, {'שורות': span(keep), 'כמה שורות': keep.length * k.h, 'דונם': Math.round(m / sum * L.a * 100) / 100, 'מטר': Math.round(m)});
+    } else set('שורות שבוצעו', k.row, 'מצב', 'בוטל');
     var w = works().filter(function (x) { return x.id === k.k; })[0];
-    if (w) settle(w, all.filter(function (x) { return x !== k; }));
+    if (w) settle(w, all.map(function (x) { return x === k ? {k: k.k, c: k.c, r: keep, h: k.h} : x; }));
   });
 }
 function apiWork(u, q) {
